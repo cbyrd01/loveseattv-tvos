@@ -1,0 +1,27 @@
+# Xcode / SwiftPM
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate
+
+# Apple's Xcode agent skills (scripts/apple-skills.sha256): not redistributable, installed by
+# scripts/check-apple-skills.sh --install
+.claude/skills/modernize-tests/
+.claude/skills/swiftui-specialist/
+.claude/skills/swiftui-whats-new-27/
+.claude/skills/xctrace/
+
+# Local agent workspace and settings
+.claude/settings.local.json
+CLAUDE.local.md
+.superpowers/
+# Specs, plans and research: local working notes, never committed
+notes/
+
+# Secrets: only the example is committed
+.env
+.env.*
+!.env.example
+
+.DS_Store

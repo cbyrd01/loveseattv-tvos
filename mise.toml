@@ -1,0 +1,21 @@
+# Every tool pinned; mise.lock holds each one's checksums. Xcode 27.2 provides Swift and
+# swift-format. Socket Firewall Free isn't used here: it doesn't cover Swift packages, and this
+# repository has no npm, pip or cargo downloads.
+[tools]
+gitleaks = "8.30.1"
+
+[tasks.setup]
+description = "Once per clone: the git hooks, and Apple's Xcode agent skills from this Xcode"
+run = ["git config core.hooksPath scripts/git-hooks", "scripts/check-apple-skills.sh --install"]
+
+[tasks.lint]
+description = "swift-format's strict lint of every Swift file"
+run = "git ls-files -z '*.swift' | xargs -0 -r swift format lint --strict"
+
+[tasks.secrets]
+description = "Scan the whole git history for secrets"
+run = "gitleaks git --redact --no-banner"
+
+[tasks.gate]
+description = "The gate before every commit, and CI's"
+run = ["mise run lint", "mise run secrets"]

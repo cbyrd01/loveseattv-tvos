@@ -1,0 +1,10 @@
+# Version updates for the workflow actions, each 3 days after its release. Swift packages join
+# here once the app has a Package.swift.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3

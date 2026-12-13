@@ -1,0 +1,118 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository. Machine-specific notes go in `CLAUDE.local.md`
+(git-ignored).
+
+# loveseattv-tvos
+
+LoveseatTV for Apple TV: a cozy, native SwiftUI tvOS media hub and Home Assistant companion.
+It shows what's on, what's next and where to watch it, from the self-hosted
+`cbyrd01/loveseattv-server`, and talks to Home Assistant. Profiles switch automatically with
+the tvOS user (User Management entitlement), and a **Together** toggle in the top bar records
+what a couple watches as one.
+
+**Status:** tooling only (Phase 2); the Xcode project comes in Phase 3.
+
+## Commands
+
+- Once per clone: `mise install`, then `mise run setup` (git hooks, and Apple's Xcode agent
+  skills exported from your Xcode if they match `scripts/apple-skills.sha256`).
+- `mise run gate`: `swift format lint --strict` and gitleaks over the whole history.
+- Building needs only Xcode 27.2.
+
+## Engineering rules
+
+- **Latest OS and tools only:** tvOS 27, Swift 6.4, the newest APIs, no `#available` guards.
+- Swift 6 language mode, complete strict concurrency, no warnings.
+- **No third-party Swift packages** unless approved as below; Apple's frameworks first.
+- **Bring your own key:** no key, token or server address is committed, bundled or logged.
+  Credentials live in the Keychain. Everything the server and Home Assistant send is untrusted.
+- Show TMDB's logo and "This product uses the TMDB API but is not endorsed or certified by
+  TMDB." in About, and credit streaming availability to JustWatch.
+- Swift Testing (`import Testing`), TDD: watch each test fail before writing the code.
+- Log with `os.Logger`; no `print`. Never log tokens, viewing history or profile names.
+- Small, single-purpose files of at most 400 lines. Comments state the current rule or fact.
+
+## Apple tvOS HIG & SwiftUI compliance
+
+Follow Apple's Human Interface Guidelines for tvOS strictly; when unsure, read the HIG page
+rather than guessing. The `hig-reviewer` agent checks every UI change.
+
+- **Focus first.** Every interactive element is reachable and visibly focused with the Siri
+  Remote alone. Use the system's focus effects (`.buttonStyle(.card)`, `.borderless`,
+  `.plain` with care, `hoverEffect`) rather than hand-made highlights. Shape focus with
+  `@FocusState`, `.focusSection()`, `.defaultFocus` and `.focusable()`: predictable paths, no
+  dead ends or traps, and focus restored when returning to a screen.
+- **The remote:** Menu/Back always goes back one level (top level: to the Home Screen); Play/Pause
+  acts on the focused media (`.onPlayPauseCommand`). No touch-surface gestures beyond the
+  system's; no game controller required.
+- **Ten-foot layout:** keep content inside the safe area (60 pt top and bottom, 80 pt at the
+  sides); text in system styles, legible from the sofa; artwork as the hero, with
+  parallax-ready layered images where the HIG calls for them. Liquid Glass and materials on
+  chrome only, never over artwork or video.
+- **Native patterns:** `TabView` top-bar navigation (the Together toggle lives there),
+  `NavigationStack`, lazy stacks and grids, `.searchable`, `AVPlayerViewController` for
+  playback. UIKit only where SwiftUI can't do the job.
+- **Top Shelf:** a Top Shelf extension offers Continue Watching and Up Next, each item deep
+  linking into the app.
+- **Users:** profile data follows the current tvOS user (`com.apple.developer.user-management`);
+  nothing per-person in shared storage.
+- **Accessibility:** VoiceOver labels on artwork-only controls; respect Reduce Motion, Bold
+  Text, Increase Contrast and Dynamic Type.
+- **Concurrency:** `@MainActor` views and models, `@Observable` (not `ObservableObject`),
+  `Sendable` data, structured concurrency (`.task {}`, `async let`, task groups) and
+  cancellation; no callbacks, Combine or `DispatchQueue` in new code.
+
+## Dependencies: a hard rule
+
+- **Never add, replace or major-upgrade a third-party dependency without the maintainer's
+  explicit approval in the conversation**, after vetting it with `/vet-dependency`. That covers
+  Swift packages, mise tools, GitHub Actions, container base images, skills, plugins and MCP servers.
+- Vetting criteria: maintained (a release in the last 6 months), popular and battle-tested,
+  a healthy community (several active maintainers, not one person's project), production-mature,
+  and an OSI licence compatible with Apache-2.0. Prefer what the platform already provides.
+- **Versions:** the newest release that has cleared the 3-day cooldown, unless there is a good
+  reason and the maintainer approves it.
+
+## Apple skills
+
+Apple's Xcode agent skills (`swiftui-specialist`, `swiftui-whats-new-27`, `modernize-tests`,
+`xctrace`) are installed into `.claude/skills/` by `mise run setup`; Apple's licence doesn't
+allow redistributing them. This file wins over any skill: Swift Testing only, `os.Logger` not
+`print`, no `#available` gating, and check each API's tvOS availability.
+
+## Guardrails
+
+`.claude/settings.json` asks before Swift package commands and edits to `Package.swift`,
+entitlements, `mise.toml` and workflows, and denies edits to `Package.resolved`, the Xcode
+project (structural changes are made in Xcode by the maintainer), lockfiles, hooks,
+`.swift-format`, `.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath`
+changes, force pushes and `gh pr merge`. Hooks: `format-lint.sh` (swift-format after each
+edit), `stop-gate.sh` (lint of changed Swift), `record-review.sh` (for the pre-commit gate).
+
+## Workflow
+
+- Each piece of work is built on its own branch and lands on `main` through a pull request.
+  `main` is protected: pull requests only, the `Gate` check required, linear history, no
+  force push or deletion. Never merge a pull request; the maintainer does.
+- New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
+  `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
+  Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
+- Per task: the gate, then `/simplify`, then the gate, then `/code-review high` (fix each
+  finding test-first), then the gate, then commit. The pre-commit hook blocks Claude's commits
+  of code, or of the files third-party code enters through, unless `/simplify` and
+  `/code-review` both ran since the last commit.
+- A milestone ends with `/code-review xhigh` and `/security-review`.
+- Bugs: `superpowers:systematic-debugging`. Say something works only with the gate's output
+  in hand (`superpowers:verification-before-completion`).
+- The gate is `mise run gate`; CI runs the same.
+
+## Models
+
+- The main session runs Opus 5.5 at its default effort.
+- Subagents (`.claude/agents/`): `explorer` (Haiku 5.5, read-only search), `implementer`
+  (Sonnet 5.5, one well-scoped plan task), `architect` (Fable 5.2, read-only: architecture
+  decisions and root causes that survived two fixes), and `hig-reviewer` (Opus 5.5, read-only, every UI change).
+- Raise effort when work is skipped (files unread, tests not run); move to a larger model when
+  the reasoning is wrong despite full context. `max` and `ultra` only when the maintainer asks.
+- Context: `/clear` between unrelated tasks; send broad searches to `explorer`.
