@@ -39,22 +39,23 @@ normalized() {
 
 # listing DIR — the manifest-format checksums of the adopted skills' files under DIR.
 listing() {
+    # shellcheck disable=SC2086 # $adopted is a list of directory names, one per word
     (cd "$1" && find $adopted -type f 2>/dev/null | LC_ALL=C sort | while read -r file; do
         printf '%s  %s\n' "$(normalized "$file" | shasum -a 256 | cut -d ' ' -f 1)" "$file"
     done)
 }
 
 case "${1:-}" in
-"") ;;
---install) install=yes ;;
---manifest)
-    listing "${2:?usage: scripts/check-apple-skills.sh --manifest DIR}"
-    exit 0
-    ;;
-*)
-    echo "usage: scripts/check-apple-skills.sh [--install | --manifest DIR]" >&2
-    exit 2
-    ;;
+    "") ;;
+    --install) install=yes ;;
+    --manifest)
+        listing "${2:?usage: scripts/check-apple-skills.sh --manifest DIR}"
+        exit 0
+        ;;
+    *)
+        echo "usage: scripts/check-apple-skills.sh [--install | --manifest DIR]" >&2
+        exit 2
+        ;;
 esac
 
 tmp=$(mktemp -d)
@@ -70,6 +71,7 @@ done
 
 # Only plain files and folders: the checksums cover nothing else.
 # A skill missing from the export is left to the diff below.
+# shellcheck disable=SC2086 # as above
 odd=$(cd "$tmp" && find $adopted ! -type f ! -type d 2>/dev/null || true)
 if [ -n "$odd" ]; then
     echo "Refused, not a plain file in the export: $odd" >&2

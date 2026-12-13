@@ -17,7 +17,8 @@ what a couple watches as one.
 
 - Once per clone: `mise install`, then `mise run setup` (git hooks, and Apple's Xcode agent
   skills exported from your Xcode if they match `scripts/apple-skills.sha256`).
-- `mise run gate`: `swift format lint --strict`, the hook tests, and gitleaks over the whole history.
+- `mise run gate`: swift-format (strict) and SwiftLint, ShellCheck and shfmt, zizmor, the hook
+  tests, and gitleaks over the whole history.
 - Building needs only Xcode 27.2.
 
 ## Engineering rules
@@ -63,6 +64,36 @@ rather than guessing. The `hig-reviewer` agent checks every UI change.
   `Sendable` data, structured concurrency (`.task {}`, `async let`, task groups) and
   cancellation; no callbacks, Combine or `DispatchQueue` in new code.
 
+## Passing the gate the first time
+
+The checks run as early as they can, so write to them rather than fixing afterwards:
+
+- **Each edit:** a hook formats and lints the file (swift-format and SwiftLint; shfmt and
+  ShellCheck; zizmor) and returns what's left. Fix it before the next edit. **Each stop:** the
+  same on changed Swift. **Each commit:** the staged files' linters. **CI:** all of `mise run gate`.
+- SwiftLint (`.swiftlint.yml`) enforces the Swift rules above as errors, and adds: functions at
+  most 60 lines, cyclomatic complexity at most 12; no force unwrap, cast or `try!`, no
+  implicitly unwrapped optionals.
+- Shell: 4-space indent, ShellCheck clean. A `// swiftlint:disable:next` or
+  `# shellcheck disable=` carries its reason on the same line.
+- A task is done when `mise run gate` passes, with its output shown.
+
+## Documentation and writing
+
+@docs/writing-style.md
+
+- Everything Claude writes follows `docs/writing-style.md` (imported above): docs, comments,
+  commit messages, pull request titles and descriptions, issues, review replies and web pages.
+- `README.md` says what the project is, what it needs and how to start. `docs/` holds the
+  rest, written for the people using the app and the person setting it up first, then for contributors. Claude decides what to
+  document and when.
+- Docs change in the same commit as the behaviour, setup, configuration, commands, API or
+  architecture they describe.
+- **Architecture:** the system's C4 model (Structurizr DSL) lives in loveseattv-server at
+  `docs/architecture/workspace.dsl`. Once the app has structure worth drawing, its component
+  views can live here in `docs/architecture/`, and they change in the same pull request as the
+  code they describe.
+
 ## Dependencies: a hard rule
 
 - **Never add, replace or major-upgrade a third-party dependency without the maintainer's
@@ -88,8 +119,9 @@ entitlements, `mise.toml` and workflows, and denies edits to `Package.resolved`,
 project (structural changes are made in Xcode by the maintainer), lockfiles, hooks,
 `.swift-format`, `.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath`
 changes, force pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh`
-(see Merging), `format-lint.sh` (swift-format after each
-edit), `stop-gate.sh` (lint of changed Swift), `record-review.sh` (for the pre-commit gate).
+(see Merging), `format-lint.sh` (formats and lints each
+edited file), `stop-gate.sh` (lint of changed Swift), `record-review.sh` (for the pre-commit gate), `docs-check.sh` (at a stop, a reminder to
+update the docs when code changed and they didn't).
 
 ## Workflow
 
@@ -100,7 +132,8 @@ edit), `stop-gate.sh` (lint of changed Swift), `record-review.sh` (for the pre-c
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
 - Per task: the gate, then `/simplify`, then the gate, then `/code-review high` (fix each
-  finding test-first), then the gate, then commit. The pre-commit hook blocks Claude's commits
+  finding test-first), then the gate, then the docs (see Documentation and writing), then
+  commit. The pre-commit hook blocks Claude's commits
   of code, or of the files third-party code enters through, unless `/simplify` and
   `/code-review` both ran since the last commit.
 - A milestone ends with `/code-review xhigh` and `/security-review`.
