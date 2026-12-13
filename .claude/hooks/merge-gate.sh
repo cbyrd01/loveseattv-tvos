@@ -4,28 +4,19 @@
 # approval of the latest push, no bypass); this hook is a second layer against slips, not a
 # sandbox: a determined program can always reach GitHub some other way.
 #
-# One rule, read on the command with line continuations, quotes and backslashes removed: a
-# command that mentions gh (or holds a glob or brace, which can spell it) together with merge,
-# enqueue, alias, @file, --input or an expansion is denied, as is any expansion next to the word
-# merge. Put text that must say such things in a file (--body-file). The one
-# exception is exactly `gh pr merge <number> --squash --match-head-commit <sha>`, allowed when,
+# One rule, read on the command with line continuations, quotes and backslashes removed, in
+# lower case and with brace words expanded: a command that names gh (or holds a glob word that
+# can expand to it) together with merge, enqueue, alias (or a glob word for one), @file, --input
+# or an expansion is denied, as is an expansion next to the word merge. Every Bash command starts
+# Python for this (about 20 ms). Put text that must say such things in a file (--body-file).
+# The one exception is exactly `gh pr merge <number> --squash --match-head-commit <sha>`, allowed when,
 # for that pull request into main: the head is that sha, the Gate succeeded, CodeRabbit's check
 # completed, no other check failed, CodeRabbit approved that commit, no review thread is open, and
 # no guardrail or Gate-defining file changed or was renamed away (those wait for the maintainer),
 # and the command runs in this project's repository. Anything that goes wrong denies.
-payload=$(cat)
-# A cheap pass first: every denial below needs merge, enqueue, alias, =@, --input or an
-# expansion, in any case, so only a command holding one reaches Python. The JSON payload spells a
-# backslash-newline (a line continuation) as \\\n.
-flat=$(printf '%s' "$payload" | tr -d "\"'\\" | tr '[:upper:]' '[:lower:]')
-case "$payload $flat" in
-*'\\\n'* | *merge* | *enqueue* | *alias* | *=@* | *--input* | *'$'* | *'`'*) ;;
-*) exit 0 ;;
-esac
-
 # shellcheck disable=SC2016
-printf '%s' "$payload" | python3 -I -c '
-import json, os, re, subprocess, sys
+python3 -I -c '
+import fnmatch, itertools, json, os, re, subprocess, sys
 
 GUARDRAIL_DIRS = (".claude/", "scripts/", ".github/")
 # .gitignore too: Biome and Knip read it to decide which files they check.
@@ -34,10 +25,17 @@ GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".gi
                    "tsconfig.json", "vitest.config.ts"}
 # Every file mise reads its configuration from: mise.toml, mise.local.toml, .mise.toml,
 # mise/config.toml, .config/mise/..., mise.lock and .tool-versions, in any directory.
-MISE = re.compile(r"(^|/)(\.?mise[./]|\.config/mise|\.tool-versions$)")
-GH = re.compile(r"\bgh\b|[?*[{]")  # a glob or brace can spell gh
-MERGE_CAPABLE = re.compile(r"merge|enqueue|\balias\b|=@|--input|[$`]", re.I)
+MISE = re.compile(r"(^|/)(\.?mise[-./]|\.config/mise|\.tool-versions$)")
+GH = re.compile(r"\bgh\b")
+MERGE_CAPABLE = re.compile(r"merge|enqueue|\balias\b|=@|--input|[$`]")
+MERGE_WORDS = ("merge", "enqueue", "alias")
+GLOB = re.compile(r"[?*[]")
+BRACE_LIMIT = 64  # alternatives kept per brace word
+# Words that come before the command word of a simple command.
+LEADERS = {"!", "{", "do", "then", "else", "elif", "if", "while", "until", "time", "env", "command",
+           "exec", "nohup", "nice", "sudo", "xargs"}
 EXPANSION = re.compile(r"[$`]|\beval\b")
+MAX_FILES = 3000  # the most files the REST listing returns
 
 def decide(reason=None):
     if reason:
@@ -51,10 +49,62 @@ def gh(*args, cwd=None):
         decide("gh failed: " + out.stderr.strip()[:200])
     return json.loads(out.stdout)
 
+def repo_of(directory):
+    return gh("repo", "view", "--json", "nameWithOwner", cwd=directory)["nameWithOwner"]
+
+def rest(path, key=None):
+    """Every item of a paginated REST list, 100 to a page."""
+    pages = gh("api", "--paginate", "--slurp", path + "?per_page=100")
+    return [item for page in pages for item in (page[key] if key else page)]
+
+def braces(word):
+    """The words a brace expression expands to, such as me{r,}ge to merge and mege."""
+    m = re.search(r"\{([^{}]*,[^{}]*)\}", word)
+    if not m:
+        yield word
+        return
+    for alt in m.group(1).split(","):
+        yield from braces(word[:m.start()] + alt + word[m.end():])
+
+def strip(cmd):
+    """Continuations, then quoting removed, in lower case (macOS file systems ignore case, so GH
+    runs gh)."""
+    return re.sub(r"[\"\x27\\]", "", cmd.replace("\\\n", "")).lower()
+
+def normalise(flat):
+    """Each brace word replaced by its expansions."""
+    return " ".join(w for word in flat.split() for w in itertools.islice(braces(word), BRACE_LIMIT))
+
+def runs_expansion(flat):
+    """Whether the command word of a simple command comes from an expansion, as in ${a}h, which
+    could spell gh."""
+    for segment in re.split(r"[;|&()\n]+", flat):
+        for word in segment.split():
+            if word in LEADERS or word.startswith("-") or re.fullmatch(r"[a-z_][a-z0-9_]*=.*", word):
+                continue
+            if EXPANSION.search(word):
+                return True
+            break
+    return False
+
+def spells(flat, names):
+    """The names that a glob word could expand to. The last path part counts (/usr/bin/g? is
+    gh) and needs a letter, so a bare * or ?? does not count."""
+    found = set()
+    for word in re.split(r"[\s;|&()<>]+", flat):
+        part = os.path.basename(word)
+        if GLOB.search(part) and re.search(r"[a-z]", part):
+            found.update(n for n in names if fnmatch.fnmatchcase(n, part))
+    return found
+
 def risky(cmd):
-    flat = re.sub(r"[\"\x27\\]", "", cmd.replace("\\\n", ""))  # continuations, then quoting
-    return bool(GH.search(flat) and MERGE_CAPABLE.search(flat)
-                or EXPANSION.search(flat) and re.search(r"\bmerge\b", flat, re.I))
+    stripped = strip(cmd)
+    flat = normalise(stripped)
+    globbed = spells(flat, ("gh", *MERGE_WORDS))
+    merge_word = re.search(r"\bmerge\b", flat) or globbed & set(MERGE_WORDS)
+    is_gh = GH.search(flat) or "gh" in globbed or runs_expansion(stripped)
+    return bool(is_gh and (MERGE_CAPABLE.search(flat) or merge_word)
+                or EXPANSION.search(flat) and merge_word)
 
 data = json.load(sys.stdin)
 cmd = data["tool_input"]["command"].strip()
@@ -68,33 +118,33 @@ if not m:
 project = os.environ.get("CLAUDE_PROJECT_DIR")
 if not project:
     decide("CLAUDE_PROJECT_DIR is not set, so the project repository is unknown")
-os.chdir(data.get("cwd") or project)
-repo = gh("repo", "view", "--json", "nameWithOwner")["nameWithOwner"]
-if repo != gh("repo", "view", "--json", "nameWithOwner", cwd=project)["nameWithOwner"]:
-    decide(f"the command runs in {repo}, not in this project repository")
+repo = repo_of(project)
+cwd = data.get("cwd")
+if cwd and os.path.realpath(cwd) != os.path.realpath(project) and repo_of(cwd) != repo:
+    decide(f"the command runs in {repo_of(cwd)}, not in {repo}")
+owner, name = repo.split("/")
 
 query = """query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){
   pullRequest(number:$number){state isDraft baseRefName headRefOid
     reviews(last:50){nodes{state author{login} commit{oid}}}
     reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}}}}"""
-pr = gh("api", "graphql", "-f", "query=" + query, "-F", "owner=" + repo.split("/")[0], "-F", "repo=" + repo.split("/")[1],
+pr = gh("api", "graphql", "-f", "query=" + query, "-F", "owner=" + owner, "-F", "repo=" + name,
         "-F", "number=" + m.group(1))["data"]["repository"]["pullRequest"]
 if pr["state"] != "OPEN" or pr["isDraft"] or pr["baseRefName"] != "main":
     decide("the pull request is not open, ready and into main")
 sha = pr["headRefOid"]
 if m.group(2) != sha:
     decide(f"the head is {sha}, not the commit named in --match-head-commit")
-# REST, not GraphQL: only REST gives a renamed file its previous path. It lists at most 3000 files.
-files = [f for page in gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls/{m.group(1)}/files")
-         for f in page]
-paths = [p for f in files for p in (f["filename"], f.get("previous_filename")) if p]
+# REST, not GraphQL: only REST gives a renamed file its previous path.
+files = rest(f"repos/{repo}/pulls/{m.group(1)}/files")
+# Lowercase: macOS checks out MISE.toml over mise.toml.
+paths = [p.lower() for f in files for p in (f["filename"], f.get("previous_filename")) if p]
 touched = [p for p in paths if p.startswith(GUARDRAIL_DIRS) or p in GUARDRAIL_FILES or MISE.search(p)]
-if len(files) >= 3000 or touched:
-    which = touched[:5] or "3000 files or more"
+if len(files) >= MAX_FILES or touched:
+    which = touched[:5] or f"{MAX_FILES} files or more"
     decide(f"it changes the guardrails or the Gate ({which}): the maintainer merges it")
 
-pages = gh("api", "--paginate", "--slurp", f"repos/{repo}/commits/{sha}/check-runs")
-runs = [r for page in pages for r in page["check_runs"]]
+runs = rest(f"repos/{repo}/commits/{sha}/check-runs", "check_runs")
 def outcome(name):
     named = [r for r in runs if r["name"] == name]
     return (named[0]["status"], named[0]["conclusion"]) if named else (None, None)
