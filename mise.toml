@@ -12,10 +12,14 @@ run = ["git config core.hooksPath scripts/git-hooks", "scripts/check-apple-skill
 description = "swift-format's strict lint of every Swift file"
 run = "git ls-files -z '*.swift' | xargs -0 -r swift format lint --strict"
 
+[tasks.hook-tests]
+description = "Offline tests of the Claude Code hooks"
+run = "scripts/tests/merge-gate-test.sh"
+
 [tasks.secrets]
 description = "Scan the whole git history for secrets"
 run = "gitleaks git --redact --no-banner"
 
 [tasks.gate]
 description = "The gate before every commit, and CI's"
-run = ["mise run lint", "mise run secrets"]
+run = ["mise run lint", "mise run hook-tests", "mise run secrets"]

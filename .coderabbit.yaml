@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews every pull request. Its approval is the one review main's ruleset requires,
+# and Claude merges only with it (CLAUDE.md, Merging). Only the maintainer changes this file.
+language: en-US
+tone_instructions: "Be direct and specific. Name the CLAUDE.md rule a finding rests on."
+reviews:
+  profile: assertive
+  poem: false
+  in_progress_fortune: false
+  # A review that errors fails the check instead of passing it.
+  fail_commit_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  auto_approvals:
+    enabled: true
+    # Any open actionable finding blocks approval (no min_blocking_severity). Above moderate
+    # merge risk, CodeRabbit doesn't approve: the change waits for the maintainer.
+    max_merge_risk: moderate
+    # The author can't approve or resolve by command: Claude's comments come from the
+    # maintainer's account, and approval must come from the review itself.
+    allow_author_approval: false
+  path_instructions:
+    - path: "**/*.swift"
+      instructions: >-
+        Follow CLAUDE.md, "Apple tvOS HIG & SwiftUI compliance": every control reachable and visibly focused with the Siri Remote (system focus effects, focusSection, defaultFocus, no focus traps); Menu goes back one level; content inside the tvOS safe area; Liquid Glass on chrome only; native SwiftUI first; VoiceOver labels and Reduce Motion. Swift 6 strict concurrency: @MainActor UI, @Observable, Sendable, structured concurrency, no Combine or DispatchQueue. os.Logger, never print; never log tokens or viewing history; Swift Testing only; files at most 400 lines.
+    - path: "{**/Package.swift,**/Package.resolved,mise.toml,mise.lock,**/*.entitlements}"
+      instructions: >-
+        Supply chain and capabilities. A new third-party package or tool needs the maintainer's explicit approval (CLAUDE.md, Dependencies); flag new entitlements and versions younger than the 3-day cooldown.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Least privilege: permissions {} at the top and per-job grants; never pull_request_target or workflow_run; checkout with persist-credentials: false; no caches or artifacts; every action referenced by full version tag and locked in .github/workflows/actions.lock.
+    - path: "{.claude/**,scripts/git-hooks/**,.coderabbit.yaml,.gitleaks.toml}"
+      instructions: >-
+        Guardrails. Flag any change that weakens a deny rule, a hook, the review gate, the merge gate or secret scanning, even if it looks harmless.
+chat:
+  auto_reply: true
