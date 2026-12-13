@@ -11,14 +11,15 @@
 # exception is exactly `gh pr merge <number> --squash --match-head-commit <sha>`, allowed when,
 # for that pull request into main: the head is that sha, the Gate succeeded, CodeRabbit's check
 # completed, no other check failed, CodeRabbit approved that commit, no review thread is open, and
-# no guardrail or Gate-defining file changed (those wait for the maintainer). Anything that goes
-# wrong denies.
+# no guardrail or Gate-defining file changed or was renamed away (those wait for the maintainer),
+# and the command runs in this project's repository. Anything that goes wrong denies.
 payload=$(cat)
-# A cheap pass first: only commands that could be risky reach Python. The JSON payload spells a
+# A cheap pass first: every denial below needs merge, enqueue, alias, =@, --input or an
+# expansion, in any case, so only a command holding one reaches Python. The JSON payload spells a
 # backslash-newline (a line continuation) as \\\n.
-flat=$(printf '%s' "$payload" | tr -d "\"'\\")
+flat=$(printf '%s' "$payload" | tr -d "\"'\\" | tr '[:upper:]' '[:lower:]')
 case "$payload $flat" in
-*'\\\n'* | *gh* | *merge* | *enqueue* | *alias* | *=@* | *--input* | *'$'* | *'`'*) ;;
+*'\\\n'* | *merge* | *enqueue* | *alias* | *=@* | *--input* | *'$'* | *'`'*) ;;
 *) exit 0 ;;
 esac
 
@@ -27,9 +28,13 @@ printf '%s' "$payload" | python3 -I -c '
 import json, os, re, subprocess, sys
 
 GUARDRAIL_DIRS = (".claude/", "scripts/", ".github/")
-GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".swift-format", "mise.toml", "mise.lock",
+# .gitignore too: Biome and Knip read it to decide which files they check.
+GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".gitignore", ".swift-format",
                    "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "biome.json",
                    "tsconfig.json", "vitest.config.ts"}
+# Every file mise reads its configuration from: mise.toml, mise.local.toml, .mise.toml,
+# mise/config.toml, .config/mise/..., mise.lock and .tool-versions, in any directory.
+MISE = re.compile(r"(^|/)(\.?mise[./]|\.config/mise|\.tool-versions$)")
 GH = re.compile(r"\bgh\b|[?*[{]")  # a glob or brace can spell gh
 MERGE_CAPABLE = re.compile(r"merge|enqueue|\balias\b|=@|--input|[$`]", re.I)
 EXPANSION = re.compile(r"[$`]|\beval\b")
@@ -40,8 +45,8 @@ def decide(reason=None):
             "permissionDecision": "deny", "permissionDecisionReason": "merge gate: " + reason}}))
     sys.exit(0)
 
-def gh(*args):
-    out = subprocess.run(["gh", *args], capture_output=True, text=True)
+def gh(*args, cwd=None):
+    out = subprocess.run(["gh", *args], capture_output=True, text=True, cwd=cwd)
     if out.returncode:
         decide("gh failed: " + out.stderr.strip()[:200])
     return json.loads(out.stdout)
@@ -60,28 +65,35 @@ if not m:
                "gh pr merge <number> --squash --match-head-commit <head sha>, and put other such "
                "text in a file (--body-file)")
     decide()
-os.chdir(data.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR", "."))
+project = os.environ.get("CLAUDE_PROJECT_DIR")
+if not project:
+    decide("CLAUDE_PROJECT_DIR is not set, so the project repository is unknown")
+os.chdir(data.get("cwd") or project)
+repo = gh("repo", "view", "--json", "nameWithOwner")["nameWithOwner"]
+if repo != gh("repo", "view", "--json", "nameWithOwner", cwd=project)["nameWithOwner"]:
+    decide(f"the command runs in {repo}, not in this project repository")
 
 query = """query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){
   pullRequest(number:$number){state isDraft baseRefName headRefOid
-    files(first:100){pageInfo{hasNextPage} nodes{path}}
     reviews(last:50){nodes{state author{login} commit{oid}}}
     reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}}}}"""
-pr = gh("api", "graphql", "-f", "query=" + query, "-F", "owner={owner}", "-F", "repo={repo}",
+pr = gh("api", "graphql", "-f", "query=" + query, "-F", "owner=" + repo.split("/")[0], "-F", "repo=" + repo.split("/")[1],
         "-F", "number=" + m.group(1))["data"]["repository"]["pullRequest"]
 if pr["state"] != "OPEN" or pr["isDraft"] or pr["baseRefName"] != "main":
     decide("the pull request is not open, ready and into main")
 sha = pr["headRefOid"]
 if m.group(2) != sha:
     decide(f"the head is {sha}, not the commit named in --match-head-commit")
-files = pr["files"]
-touched = [f["path"] for f in files["nodes"]
-           if f["path"].startswith(GUARDRAIL_DIRS) or f["path"] in GUARDRAIL_FILES]
-if files["pageInfo"]["hasNextPage"] or touched:
-    which = touched[:5] or "over 100 files"
+# REST, not GraphQL: only REST gives a renamed file its previous path. It lists at most 3000 files.
+files = [f for page in gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls/{m.group(1)}/files")
+         for f in page]
+paths = [p for f in files for p in (f["filename"], f.get("previous_filename")) if p]
+touched = [p for p in paths if p.startswith(GUARDRAIL_DIRS) or p in GUARDRAIL_FILES or MISE.search(p)]
+if len(files) >= 3000 or touched:
+    which = touched[:5] or "3000 files or more"
     decide(f"it changes the guardrails or the Gate ({which}): the maintainer merges it")
 
-pages = gh("api", "--paginate", "--slurp", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs")
+pages = gh("api", "--paginate", "--slurp", f"repos/{repo}/commits/{sha}/check-runs")
 runs = [r for page in pages for r in page["check_runs"]]
 def outcome(name):
     named = [r for r in runs if r["name"] == name]
