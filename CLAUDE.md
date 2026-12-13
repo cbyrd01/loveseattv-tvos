@@ -121,9 +121,12 @@ edit), `stop-gate.sh` (lint of changed Swift), `record-review.sh` (for the pre-c
 - Merge with exactly `gh pr merge <number> --squash --match-head-commit <head sha>`. The
   `merge-gate.sh` hook allows it only when, on that head commit, the Gate succeeded, CodeRabbit's
   check completed, no check failed, CodeRabbit approved that commit and no review thread is open.
-  Never `--admin`, `--auto`, an alias or the API.
-- **A pull request that changes the guardrails** (`.claude/`, `scripts/git-hooks/`, `.github/`,
-  `.coderabbit.yaml`, `.gitleaks*`) **is merged by the maintainer**, never by Claude.
+  Never `--admin`, `--auto`, an alias or the API. The hook denies any other command that
+  mentions `gh` with `merge`, `alias`, `@file`, `--input` or a `$`/backtick expansion, so text
+  that says such things goes in a file (`--body-file`).
+- **A pull request that changes the guardrails or what the Gate runs** (`.claude/`, `scripts/`,
+  `.github/`, `.coderabbit.yaml`, `.gitleaks*`, `mise.*` and the tool configs and manifests)
+  **is merged by the maintainer**, never by Claude. Pull requests merge only into `main`.
 
 ## Models
 
