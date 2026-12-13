@@ -94,6 +94,9 @@ check deny 'gh api graphql --inp{u,}t q.json'
 check deny 'gh api graphql -F q={=,}@q.graphql'
 check allow 'grep -n x .claude/hooks/merge-gate.sh scripts/git-hooks/*'
 check allow 'ls Sources/* && rm -rf build/*'
+check deny 'gh pr m{e..e}rge 1 --admin'
+check deny '{g..g}h pr merge 1 --admin'
+check allow 'echo {1..3} {a..c}'
 check deny 'a=g; b=merg; ${a}h pr ${b}e 1 --admin'
 check deny '"$a"h pr merge 1 --admin'
 check deny 'echo hi
@@ -114,6 +117,9 @@ check deny "$merge" FILE=.config/mise/config.toml
 check deny "$merge" FILE=mise-tasks/lint
 check deny "$merge" FILE=MISE.toml
 check deny "$merge" FILE=.Claude/settings.json
+check deny "$merge" FILE=src/.gitignore
+check deny "$merge" FILE=packages/x/package.json
+check deny "$merge" FILE=.npmrc
 check deny "$merge" FILE=review-config.yaml PREV=.coderabbit.yaml
 check allow "$merge" FILE=Sources/App.swift PREV=Sources/Old.swift
 check deny "$merge" CLAUDE_PROJECT_DIR="$stub"

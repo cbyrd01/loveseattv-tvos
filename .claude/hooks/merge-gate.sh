@@ -20,7 +20,8 @@ import fnmatch, itertools, json, os, re, subprocess, sys
 
 GUARDRAIL_DIRS = (".claude/", "scripts/", ".github/")
 # .gitignore too: Biome and Knip read it to decide which files they check.
-GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".gitignore", ".swift-format",
+# Matched by name in any directory: a nested config or manifest applies to its directory.
+GUARDRAIL_FILES = {".coderabbit.yaml", ".gitleaks.toml", ".gitleaksignore", ".gitignore", ".swift-format", ".npmrc",
                    "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "biome.json",
                    "tsconfig.json", "vitest.config.ts"}
 # Every file mise reads its configuration from: mise.toml, mise.local.toml, .mise.toml,
@@ -31,6 +32,7 @@ MERGE_CAPABLE = re.compile(r"merge|enqueue|\balias\b|=@|--input|[$`]")
 MERGE_WORDS = ("merge", "enqueue", "alias")
 GLOB = re.compile(r"[?*[]")
 BRACE_LIMIT = 64  # alternatives kept per brace word
+BRACE = re.compile(r"\{([^{}]*,[^{}]*)\}|\{(-?\d+|[a-z])\.\.(-?\d+|[a-z])(?:\.\.(-?\d+))?\}")
 # Words that come before the command word of a simple command.
 LEADERS = {"!", "{", "do", "then", "else", "elif", "if", "while", "until", "time", "env", "command",
            "exec", "nohup", "nice", "sudo", "xargs"}
@@ -57,13 +59,27 @@ def rest(path, key=None):
     pages = gh("api", "--paginate", "--slurp", path + "?per_page=100")
     return [item for page in pages for item in (page[key] if key else page)]
 
+def sequence(first, last, step):
+    """The values of a brace sequence such as {1..3} or {a..e..2}, or None when the shell leaves it."""
+    step = abs(int(step or 1)) or 1
+    if re.fullmatch(r"-?\d+", first) and re.fullmatch(r"-?\d+", last):
+        lo, hi, show = int(first), int(last), str
+    elif first.isalpha() and last.isalpha():
+        lo, hi, show = ord(first), ord(last), chr
+    else:
+        return None
+    values = range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step)
+    return (show(v) for v in values)
+
 def braces(word):
-    """The words a brace expression expands to, such as me{r,}ge to merge and mege."""
-    m = re.search(r"\{([^{}]*,[^{}]*)\}", word)
-    if not m:
+    """The words a brace expression expands to: me{r,}ge to merge and mege, m{e..e}rge to merge."""
+    m = BRACE.search(word)
+    alts = m and (m.group(1).split(",") if m.group(1) is not None
+                  else sequence(m.group(2), m.group(3), m.group(4)))
+    if not alts:
         yield word
         return
-    for alt in m.group(1).split(","):
+    for alt in alts:
         yield from braces(word[:m.start()] + alt + word[m.end():])
 
 def strip(cmd):
@@ -139,7 +155,8 @@ if m.group(2) != sha:
 files = rest(f"repos/{repo}/pulls/{m.group(1)}/files")
 # Lowercase: macOS checks out MISE.toml over mise.toml.
 paths = [p.lower() for f in files for p in (f["filename"], f.get("previous_filename")) if p]
-touched = [p for p in paths if p.startswith(GUARDRAIL_DIRS) or p in GUARDRAIL_FILES or MISE.search(p)]
+touched = [p for p in paths
+           if p.startswith(GUARDRAIL_DIRS) or os.path.basename(p) in GUARDRAIL_FILES or MISE.search(p)]
 if len(files) >= MAX_FILES or touched:
     which = touched[:5] or f"{MAX_FILES} files or more"
     decide(f"it changes the guardrails or the Gate ({which}): the maintainer merges it")
