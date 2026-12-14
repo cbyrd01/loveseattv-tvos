@@ -11,7 +11,8 @@ It shows what's on, what's next and where to watch it, from the self-hosted
 the tvOS user (User Management entitlement), and a **Together** toggle in the top bar records
 what a couple watches as one.
 
-**Status:** Phase 3 in progress: the Xcode project and an empty app exist; the screens come next.
+**Status:** Plan 1 is done: setup's health check, the top bar, Settings and About, a Top Shelf stub
+and the UI tests. Pairing is next.
 
 ## Commands
 
