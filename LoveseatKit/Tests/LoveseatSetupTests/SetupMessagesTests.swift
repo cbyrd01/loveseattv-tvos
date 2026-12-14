@@ -108,6 +108,16 @@ struct SetupMessagesTests {
         #expect(shown.hasSuffix("…"))
     }
 
+    @Test func displayVersionKeepsOnlyVersionCharacters() {
+        #expect(SetupMessages.displayVersion("1.2.3-beta.1+build_7") == "1.2.3-beta.1+build_7")
+        #expect(SetupMessages.displayVersion(String(repeating: "\n", count: 32) + "1.0") == "1.0")
+        #expect(SetupMessages.displayVersion("\u{202E}1.0\u{200B}") == "1.0")
+        let marks = String(repeating: "1\u{0301}\u{0301}\u{0301}", count: 32)
+        #expect(
+            SetupMessages.displayVersion(marks).unicodeScalars.count <= SetupMessages.maxVersionLength + 1)
+        #expect(SetupMessages.displayVersion("\n\u{202E}") == "?")
+    }
+
     @Test func titlesFollowTheCause() throws {
         let nas = try address("https://nas.local")
         func title(_ result: HealthCheckResult) -> String {

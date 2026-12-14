@@ -132,6 +132,17 @@ public enum SetupMessages {
 
     /// A server's version trimmed for the screen.
     public static func displayVersion(_ version: String) -> String {
-        version.count > maxVersionLength ? String(version.prefix(maxVersionLength)) + "…" : version
+        let kept = String(String.UnicodeScalarView(version.unicodeScalars.filter(isVersionScalar)))
+        if kept.isEmpty { return "?" }
+        return kept.count > maxVersionLength ? String(kept.prefix(maxVersionLength)) + "…" : kept
+    }
+
+    /// The characters a semantic version uses: ASCII letters and digits, `.`, `-`, `+` and `_`.
+    /// Anything else (line breaks, controls, bidi overrides, combining marks) is the server's
+    /// text taking over the screen, so it is dropped.
+    private static func isVersionScalar(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.isASCII
+            && (scalar.properties.isAlphabetic || ("0"..."9").contains(scalar)
+                || ".-+_".unicodeScalars.contains(scalar))
     }
 }
