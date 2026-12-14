@@ -33,8 +33,8 @@ the UI tests:
 Adding `NSAllowsLocalNetworking` changed none of these in the simulator, so the app doesn't set
 it. Plain HTTP to a public-style host name, such as `http://nas.example.com`, wasn't run; the app
 shows "This Apple TV won't use that address without encryption." if tvOS blocks an address.
-tvOS doesn't ask for Local Network access: Apple's TN3179 lists tvOS as not supporting local
-network privacy, and the Apple TV showed no prompt.
+The Apple TV showed no Local Network prompt, and Apple's TN3179 lists tvOS as not supporting
+local network privacy. That was one device on one beta build.
 
 Leave the username and password out of the address.
 
@@ -47,7 +47,7 @@ Leave the username and password out of the address.
 | Leave the username and password out of the address. | The address had `user:password@` in it. | Remove it. |
 | That doesn't look like a server address. | The text isn't a host, or has a bad port. | Check it, then try again. |
 | Check the start of the address. It should begin with http:// or https://, or leave that part out. | The address began with `http` or `https` but not `://`, such as `http//nas.local`. | Fix the start, or leave the scheme out. |
-| Couldn't find a server by that name. Check that it's on and that the address is right, then try again. | No host has that name: a typo, a `.local` server that's off, or, for a `.ts.net` address, Tailscale not connected on this Apple TV. (A `.ts.net` address gets "Couldn't find that Tailscale name" and a Tailscale hint.) | Check the address and that the server is on (for `.ts.net`, that Tailscale is connected), then try again. The app doesn't offer HTTP, because it would fail the same way. |
+| Couldn't find a server by that name. Check that it's on and that the address is right, then try again. | No host has that name: a typo, a `.local` server that's off, or, for a `.ts.net` address, Tailscale not connected on this Apple TV. (A `.ts.net` address gets "Couldn't find that Tailscale name" and a Tailscale hint.) | Check the address and that the server is on (for `.ts.net`, that Tailscale is connected), then try again. The app doesn't offer HTTP: name lookup doesn't depend on the scheme, so HTTP should fail the same way (not tested). |
 | Can't reach your server. | Nothing answered in 10 seconds, the server refused the connection, or a secure connection couldn't be set up. | Check that the server is on and on the same network. For a `.ts.net` address, check that Tailscale is connected on this Apple TV. |
 | This Apple TV won't use that address without encryption. | tvOS blocked a plain `http://` address. | Use the server's `https://` address. |
 | Your server's certificate isn't trusted by this Apple TV. | The HTTPS certificate is self-signed, expired, from an unknown authority or not yet valid. | Fix the certificate, or enter the `http://` address to connect without encryption. |
