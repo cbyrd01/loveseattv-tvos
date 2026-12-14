@@ -1,0 +1,39 @@
+import LoveseatAPI
+import LoveseatSetup
+import SwiftUI
+
+/// The top bar: five tabs, search, and Settings at the trailing end beside search.
+struct MainTabView: View {
+    let address: ServerAddress
+    let health: Health
+
+    var body: some View {
+        TabView {
+            Tab("Tonight", systemImage: "moon.stars") {
+                PlaceholderView(
+                    title: "Tonight", line: "Your next episodes and what's on tonight go here.")
+            }
+            Tab("Live", systemImage: "dot.radiowaves.left.and.right") {
+                PlaceholderView(title: "Live", line: "What's on now across your channels goes here.")
+            }
+            Tab("Movies", systemImage: "film") {
+                PlaceholderView(title: "Movies", line: "Movies to browse and pick up again go here.")
+            }
+            Tab("Shows", systemImage: "tv") {
+                PlaceholderView(title: "Shows", line: "Shows to browse and pick up again go here.")
+            }
+            Tab("Room", systemImage: "lightbulb") {
+                PlaceholderView(title: "Room", line: "Lights and scenes for the room go here.")
+            }
+            Tab(role: .search) {
+                PlaceholderView(title: "Search", line: "Search for movies and shows goes here.")
+            }
+            Tab {
+                SettingsView(address: address, health: health)
+            } label: {
+                Label("Settings", systemImage: "gearshape")
+                    .labelStyle(.iconOnly)
+            }
+        }
+    }
+}

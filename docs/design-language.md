@@ -152,7 +152,9 @@ CLAUDE.md sets the focus and remote rules. On top of them:
 Each is a standard SwiftUI control in our colours and words.
 
 - **Top bar:** `TabView` with single-word tabs: Tonight, Live, Movies, Shows, Room, and search
-  as `Tab(role: .search)`. Tonight comes first because the app is mostly for browsing and
+  as `Tab(role: .search)`, then Settings as a `gearshape` icon-only tab at the trailing end, beside
+  search (see `notes/specs/settings-research.md`). Settings is a list-and-detail screen with
+  Server, Profile and About. Tonight comes first because the app is mostly for browsing and
   resuming; if Live becomes the main use, the HIG's advice for live apps puts it first.
 - **Together button:** a `Button` that flips a `Bool`, beside the tab bar, never inside it
   (`Toggle` can't take a glass style on tvOS: SwiftUI's `ButtonToggleStyle` lists no tvOS). Off: `.buttonStyle(.glass)`, outline `sofa`.

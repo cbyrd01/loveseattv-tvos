@@ -4,7 +4,7 @@ import SwiftUI
 struct LoveseatTVApp: App {
     var body: some Scene {
         WindowGroup {
-            Text("LoveseatTV")
+            RootView()
         }
     }
 }
