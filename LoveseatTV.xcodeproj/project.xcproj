@@ -130,10 +130,6 @@
         "frameworks",
         "resources",
       ],
-      "build-settings": {
-        "GENERATE_INFOPLIST_FILE": "YES",
-        "PRODUCT_NAME": "$(TARGET_NAME)",
-      },
     },
   ],
 }
