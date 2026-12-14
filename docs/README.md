@@ -5,5 +5,7 @@ setting it up. The [README](../README.md) covers what it is and what it needs; t
 go further as the app grows. The system-wide architecture model lives in
 [loveseattv-server](https://github.com/cbyrd01/loveseattv-server/tree/main/docs).
 
+- [Design language](design-language.md): how the app looks, reads and behaves on the TV,
+  within Apple's tvOS guidelines.
 - [Writing style](writing-style.md): how everything here, and everything Claude writes for the
   project, is written.

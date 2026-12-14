@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
+  <title>LoveseatTV app icon, middle layer: the glowing TV</title>
+  <!-- Mark geometry copied from design/brand/mark.svg, in its own 160 x 120 coordinates. -->
+  <g transform="translate(192 84) scale(2.6)">
+    <rect x="36" y="2" width="88" height="42" rx="12" fill="#F2B35E"/>
+    <rect x="43" y="8" width="74" height="30" rx="7" fill="#F7CB8C"/>
+    <rect x="66" y="44" width="28" height="4" rx="2" fill="#F2B35E"/>
+  </g>
+</svg>

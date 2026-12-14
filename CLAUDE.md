@@ -38,6 +38,8 @@ what a couple watches as one.
 
 Follow Apple's Human Interface Guidelines for tvOS strictly; when unsure, read the HIG page
 rather than guessing. The `hig-reviewer` agent checks every UI change.
+The app's colours, type, components and words are in `docs/design-language.md`, which works
+inside these rules.
 
 - **Focus first.** Every interactive element is reachable and visibly focused with the Siri
   Remote alone. Use the system's focus effects (`.buttonStyle(.card)`, `.borderless`,
@@ -51,7 +53,8 @@ rather than guessing. The `hig-reviewer` agent checks every UI change.
   sides); text in system styles, legible from the sofa; artwork as the hero, with
   parallax-ready layered images where the HIG calls for them. Liquid Glass and materials on
   chrome only, never over artwork or video.
-- **Native patterns:** `TabView` top-bar navigation (the Together toggle lives there),
+- **Native patterns:** `TabView` top-bar navigation (the Together control sits beside the tab
+  bar, not in it; placement still to prototype, see `docs/design-language.md`),
   `NavigationStack`, lazy stacks and grids, `.searchable`, `AVPlayerViewController` for
   playback. UIKit only where SwiftUI can't do the job.
 - **Top Shelf:** a Top Shelf extension offers Continue Watching and Up Next, each item deep
