@@ -9,20 +9,20 @@ struct MainTabView: View {
 
     var body: some View {
         TabView {
-            Tab("Tonight", systemImage: "moon.stars") {
+            Tab("Tonight", systemImage: "moon.stars.fill") {
                 PlaceholderView(
                     title: "Tonight", line: "Your next episodes and what's on tonight go here.")
             }
             Tab("Live", systemImage: "dot.radiowaves.left.and.right") {
                 PlaceholderView(title: "Live", line: "What's on now across your channels goes here.")
             }
-            Tab("Movies", systemImage: "film") {
+            Tab("Movies", systemImage: "film.fill") {
                 PlaceholderView(title: "Movies", line: "Movies to browse and pick up again go here.")
             }
-            Tab("Shows", systemImage: "tv") {
+            Tab("Shows", systemImage: "tv.fill") {
                 PlaceholderView(title: "Shows", line: "Shows to browse and pick up again go here.")
             }
-            Tab("Room", systemImage: "lightbulb") {
+            Tab("Room", systemImage: "lightbulb.fill") {
                 PlaceholderView(title: "Room", line: "Lights and scenes for the room go here.")
             }
             Tab(role: .search) {
@@ -31,7 +31,7 @@ struct MainTabView: View {
             Tab {
                 SettingsView(address: address, health: health)
             } label: {
-                Label("Settings", systemImage: "gearshape")
+                Label("Settings", systemImage: "gearshape.fill")
                     .labelStyle(.iconOnly)
             }
         }

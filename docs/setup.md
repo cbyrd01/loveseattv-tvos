@@ -52,7 +52,8 @@ Leave the username and password out of the address.
 | Your server is version x; this app needs 0.1. | The versions don't match. | Update the server or the app. |
 
 Try Again runs the check again on the same address. Change Address appears when the address or
-the server is what needs fixing: a wrong service, a version mismatch or a certificate problem.
+the server is what needs fixing: a wrong service, a version mismatch, a certificate problem, or an address nothing answers at
+(a mistyped address looks the same as a server that is off).
 
 If HTTPS can't connect and the address had no scheme, the app asks "Use HTTP?" and waits for
 your answer. It never switches to HTTP by itself, and it doesn't offer HTTP after a certificate

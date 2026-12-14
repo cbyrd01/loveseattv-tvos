@@ -9,7 +9,7 @@ final class SetupFailuresUITests: LoveseatUITestCase {
         waitFor(ScreenText.couldntConnect)
         waitFor("Can't reach your server")
         assertFocused(button("Try Again"), "Try Again")
-        XCTAssertFalse(button("Change Address").exists, "no Change Address when unreachable")
+        XCTAssertTrue(button("Change Address").exists, "Change Address when unreachable")
         snap("06 failure unreachable")
     }
 

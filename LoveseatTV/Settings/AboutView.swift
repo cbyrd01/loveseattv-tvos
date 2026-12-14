@@ -1,32 +1,34 @@
 import SwiftUI
 
-/// The attribution TMDB and JustWatch ask for, in Body on Surface.
+/// The attribution TMDB and JustWatch ask for, in Body on Surface. TMDB's terms ask that its
+/// logo be less prominent than the app's own mark, so the logo is a quarter of the mark's
+/// height at every text size.
 struct AboutView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric private var markHeight = 96.0
-    @ScaledMetric private var logoHeight = 48.0
+    @ScaledMetric private var scaledMarkHeight = 96.0
+
+    private var markHeight: Double { min(scaledMarkHeight, 128) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 40) {
-                // The mark is decoration; at the largest sizes the room goes to the text.
-                if !dynamicTypeSize.isAccessibilitySize {
-                    Image(.brandMark)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(height: markHeight)
-                        .accessibilityHidden(true)
-                }
+                Image(.brandMark)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: markHeight)
+                    .accessibilityHidden(true)
                 tmdbLogo
-                // At large sizes, focusable (with the system highlight) so the remote can scroll to the
-                // last line.
+                // At large sizes, focusable (with the system highlight) so the remote can scroll
+                // to the last line.
                 VStack(alignment: .leading, spacing: 24) {
                     Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
                     Text("Streaming availability data is provided by JustWatch.")
                 }
+                .padding(dynamicTypeSize.isAccessibilitySize ? 24 : 0)
+                .contentShape(.hoverEffect, .rect(cornerRadius: 24))
                 .accessibilityElement(children: .combine)
-                .hoverEffect(.highlight)
+                .hoverEffect(.highlight, isEnabled: dynamicTypeSize.isAccessibilitySize)
                 .focusable(dynamicTypeSize.isAccessibilitySize)
             }
             .font(.body)
@@ -39,9 +41,7 @@ struct AboutView: View {
                     RoundedRectangle(cornerRadius: 24).stroke(Color(.separator), lineWidth: 1)
                 }
             }
-            .padding([.leading, .top], 40)
         }
-        .navigationTitle("About")
     }
 
     /// In light appearance TMDB's gradient logo is under 2:1 on white, so it sits on TMDB's
@@ -50,8 +50,8 @@ struct AboutView: View {
         Image(.tmdbLogo)
             .resizable()
             .scaledToFit()
-            .frame(height: logoHeight)
-            .padding(colorScheme == .light ? 20 : 0)
+            .frame(height: markHeight / 4)
+            .padding(colorScheme == .light ? 16 : 0)
             .background {
                 if colorScheme == .light {
                     RoundedRectangle(cornerRadius: 16).fill(Color(.tmdbPlate))

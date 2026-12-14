@@ -31,6 +31,7 @@ struct AddressStepView: View {
             .textInputAutocapitalization(.never)
             .onSubmit(onContinue)
             .focused($fieldFocused)
+            .accessibilityLabel(Text("Server address"))
         if let message {
             field.accessibilityHint(Text(message))
         } else {

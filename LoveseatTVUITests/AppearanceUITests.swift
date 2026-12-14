@@ -23,7 +23,7 @@ final class AppearanceUITests: LoveseatUITestCase {
         reachTabs(arguments)
         snap("22 tab bar, \(suffix)")
         for _ in 0..<6 { press(.right) }
-        press(.down)
+        enterSettingsSidebar()
         chooseSettingsRow("About")
         attachTree("about tree, \(suffix)")
         waitFor("This product uses the TMDB API")

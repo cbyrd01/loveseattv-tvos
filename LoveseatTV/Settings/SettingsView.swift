@@ -2,7 +2,8 @@ import LoveseatAPI
 import LoveseatSetup
 import SwiftUI
 
-/// A list of sections with the chosen one beside it. The tab bar stays pinned above.
+/// The panes in one list at the leading third, the chosen pane in the other two thirds, under
+/// one "Settings" title. The tab bar stays pinned above. Focus on a row chooses its pane.
 struct SettingsView: View {
     enum Pane: String, CaseIterable, Identifiable {
         case server, profile, about
@@ -20,41 +21,93 @@ struct SettingsView: View {
 
     let address: ServerAddress
     let health: Health
-    @State private var selection: Pane? = .server
+    @State private var selection: Pane = .server
+    @FocusState private var focusedPane: Pane?
 
     var body: some View {
-        NavigationSplitView {
-            List(Pane.allCases, selection: $selection) { pane in
-                NavigationLink(value: pane) {
-                    Text(pane.title)
+        NavigationStack {
+            GeometryReader { proxy in
+                HStack(alignment: .top, spacing: 40) {
+                    sidebar
+                        .frame(width: proxy.size.width / 3)
+                        .focusSection()
+                    detail
+                        .frame(maxWidth: .infinity)
+                        .focusSection()
                 }
             }
             .navigationTitle("Settings")
-        } detail: {
-            switch selection ?? .server {
-            case .server: ServerSettingsView(address: address, health: health)
-            case .profile: ProfileSettingsView()
-            case .about: AboutView()
+        }
+        .onChange(of: focusedPane) { _, pane in
+            if let pane { selection = pane }
+        }
+    }
+
+    private var sidebar: some View {
+        List(Pane.allCases) { pane in
+            Button {
+                selection = pane
+            } label: {
+                HStack {
+                    Text(pane.title)
+                    Spacer()
+                    if selection == pane {
+                        Image(systemName: "checkmark")
+                    }
+                }
             }
+            .focused($focusedPane, equals: pane)
+            .accessibilityAddTraits(selection == pane ? .isSelected : [])
+        }
+        .scrollClipDisabled()
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch selection {
+        case .server: ServerSettingsView(address: address, health: health)
+        case .profile: ProfileSettingsView()
+        case .about: AboutView()
         }
     }
 }
 
+/// Read-only rows, focusable so the remote can move into the pane.
 private struct ServerSettingsView: View {
     let address: ServerAddress
     let health: Health
 
     var body: some View {
-        List {
-            LabeledContent("Address") { Text(verbatim: address.url.absoluteString) }
-            LabeledContent("Version") {
-                Text(verbatim: SetupMessages.displayVersion(health.version)).lineLimit(1)
+        ScrollView {
+            rows
+        }
+        .scrollClipDisabled()
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            row {
+                LabeledContent("Address") { Text(verbatim: address.url.absoluteString) }
+            }
+            row {
+                LabeledContent("Version") {
+                    Text(verbatim: SetupMessages.displayVersion(health.version)).lineLimit(1)
+                }
             }
             if !address.isEncrypted {
-                Text(SetupMessages.notEncrypted)
+                row { Text(SetupMessages.notEncrypted) }
             }
         }
-        .navigationTitle("Server")
+    }
+
+    private func row(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+            .frame(maxWidth: 900, alignment: .leading)
+            .contentShape(.rect(cornerRadius: 24))
+            .contentShape(.hoverEffect, .rect(cornerRadius: 24))
+            .hoverEffect(.lift)
+            .focusable()
     }
 }
 
@@ -64,6 +117,7 @@ private struct ProfileSettingsView: View {
             .font(.body)
             .foregroundStyle(Color(.textSecondary))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("Profile")
+            .hoverEffect(.lift)
+            .focusable()
     }
 }

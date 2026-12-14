@@ -22,8 +22,10 @@ struct SetupPage<Controls: View>: View {
                         .font(.body)
                         .foregroundStyle(Color(.textSecondary))
                 }
+                .padding(dynamicTypeSize.isAccessibilitySize ? 24 : 0)
+                .contentShape(.hoverEffect, .rect(cornerRadius: 24))
                 .accessibilityElement(children: .combine)
-                .hoverEffect(.highlight)
+                .hoverEffect(.highlight, isEnabled: dynamicTypeSize.isAccessibilitySize)
                 .focusable(dynamicTypeSize.isAccessibilitySize)
                 controls
             }
