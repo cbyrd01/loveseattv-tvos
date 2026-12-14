@@ -232,6 +232,8 @@ app, don't put it on the launch screen, and keep it small over video.
 - `design/app-icon/back.svg` (opaque: a warm wall, the gradient to the bottom edge),
   `middle.svg` (the TV) and `front.svg` (the loveseat), each 800 × 480 px, unmasked. The system rounds the corners and
   separates the layers on focus.
+- `swift design/render-assets.swift` renders the icon layers and the static Top Shelf image
+  into the asset catalog at Apple's sizes. Rerun it after changing those SVGs and commit the PNGs.
 - Two stacks: the Home Screen icon and the App Store icon. The HIG, read 2026-12-13, lists the
   layout size as 800 × 480 px; Apple's archived Asset Catalog Format Reference (2018) lists
   400 × 240 pt and 1280 × 768 px for the App Store. Confirm the wells in Xcode 27.2 before exporting PNGs.
