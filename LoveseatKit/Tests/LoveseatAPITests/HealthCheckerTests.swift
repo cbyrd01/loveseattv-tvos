@@ -73,11 +73,26 @@ struct HealthCheckerTests {
         #expect(await check(transport) == .notLoveseatServer)
     }
 
-    @Test func oversizedBodyIsNotLoveseat() async {
-        let padding = String(repeating: " ", count: 70_000 - 60)
-        let body = #"{"status":"ok","name":"loveseattv-server","version":"0.1.0"}"# + padding
-        #expect(body.utf8.count >= 65_537)
+    private func padded(toBytes count: Int) -> String {
+        let json = #"{"status":"ok","name":"loveseattv-server","version":"0.1.0"}"#
+        return json + String(repeating: " ", count: count - json.utf8.count)
+    }
+
+    @Test func bodyAtTheCapIsAccepted() async {
+        let body = padded(toBytes: 65_536)
+        #expect(await check(FakeTransport(status: 200, body: body)) == .ready(ok))
+    }
+
+    @Test func bodyOneByteOverTheCapIsRejected() async {
+        let body = padded(toBytes: 65_537)
         #expect(await check(FakeTransport(status: 200, body: body)) == .notLoveseatServer)
+    }
+
+    @Test func requestKeepsTheBasePath() async throws {
+        let transport = FakeTransport(status: 200, body: try fixture("health-ok"))
+        let base = try #require(URL(string: "https://host.example/prefix/"))
+        _ = await HealthChecker(transport: transport).check(base)
+        #expect(transport.requests.first?.url?.absoluteString == "https://host.example/prefix/health")
     }
 
     @Test(arguments: [

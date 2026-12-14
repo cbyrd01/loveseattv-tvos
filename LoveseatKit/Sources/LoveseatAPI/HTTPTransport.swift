@@ -5,19 +5,56 @@ public protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
 
-/// The production transport, backed by a `URLSession`.
+/// The production transport, backed by a `URLSession`. By default it owns an ephemeral session
+/// with a 10 s total deadline, reads at most one byte past the `/health` body cap and refuses
+/// an HTTPS to HTTP redirect.
 public struct URLSessionTransport: HTTPTransport {
     private let session: URLSession
 
-    public init(session: URLSession = .shared) {
-        self.session = session
+    /// Pass `session` only to substitute the default one.
+    public init(session: URLSession? = nil) {
+        self.session = session ?? URLSession(configuration: Self.makeConfiguration())
+    }
+
+    static func makeConfiguration() -> URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 10
+        configuration.timeoutIntervalForResource = 10
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        return configuration
+    }
+
+    /// A redirect may not leave HTTPS for plain HTTP.
+    static func allowsRedirect(from: URL, to: URL) -> Bool {
+        !(from.scheme?.lowercased() == "https" && to.scheme?.lowercased() == "http")
     }
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, response) = try await session.data(for: request)
+        let (bytes, response) = try await session.bytes(for: request, delegate: RedirectGuard())
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
+        var data = Data()
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > HealthChecker.maxBodyBytes { break }  // one past the cap is enough
+        }
         return (data, http)
+    }
+}
+
+private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
+    // The completion-handler form: the async form crashes the Swift 6.4.2 compiler here.
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        guard let from = task.originalRequest?.url, let to = request.url,
+            URLSessionTransport.allowsRedirect(from: from, to: to)
+        else { return completionHandler(nil) }
+        completionHandler(request)
     }
 }
