@@ -28,23 +28,21 @@ public enum SetupMessages {
         switch failure {
         case .address:
             "Find your server"
-        case .check(_, .unreachable(.certificateRejected)):
+        case .check(_, .unreachable(.certificateRejected)), .check(_, .notLoveseatServer),
+            .check(_, .unavailable), .check(_, .incompatible), .check(_, .ready):
             "Check your server"
         case .check(_, .unreachable):
             "Couldn't connect"
-        case .check:
-            "Check your server"
         }
     }
 
-    /// Whether Change Address belongs beside Try Again: the address or the server is what to fix.
+    /// Whether Change Address belongs beside Try Again: for every failure except a check that
+    /// found the server ready or only not ready yet (`.unavailable`), where waiting is the fix.
     /// A mistyped address is unreachable too, so every unreachable result qualifies.
     public static func offersChangeAddress(for failure: SetupFailure) -> Bool {
         switch failure {
-        case .address: true
-        case .check(_, .notLoveseatServer), .check(_, .incompatible), .check(_, .unreachable):
-            true
-        case .check: false
+        case .check(_, .ready), .check(_, .unavailable): false
+        case .address, .check: true
         }
     }
 
