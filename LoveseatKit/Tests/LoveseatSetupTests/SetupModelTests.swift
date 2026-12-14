@@ -29,8 +29,13 @@ actor FakeChecker: HealthChecking {
         for continuation in waiting.removeValue(forKey: url) ?? [] { continuation.resume() }
     }
 
+    /// Waits up to 5 s for `count` calls, and records an issue if they never come.
     func waitForCalls(_ count: Int) async {
-        while calls.count < count { await Task.yield() }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while calls.count < count, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        if calls.count < count { Issue.record("Expected \(count) check calls, saw \(calls.count)") }
     }
 }
 
@@ -121,6 +126,18 @@ struct SetupModelTests {
         #expect(model.state == .checking(both[0]))
         model.edit()
         #expect(model.state == .enteringAddress)
+        await checker.release(both[0].url)
+        await first.value
+        #expect(model.state == .enteringAddress)
+    }
+
+    @Test("A cancelled check returns to entry instead of offering HTTP")
+    func cancelledCheck() async throws {
+        let both = try addresses("nas.local")
+        await checker.script(both[0].url, .unreachable(.other), hold: true)
+        let first = Task { await model.submit("nas.local") }
+        await checker.waitForCalls(1)
+        first.cancel()
         await checker.release(both[0].url)
         await first.value
         #expect(model.state == .enteringAddress)

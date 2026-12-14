@@ -51,7 +51,10 @@ public final class SetupModel {
             set(.failed(.address(error)))
             return
         }
-        guard let first = candidates.first else { return }
+        guard let first = candidates.first else {
+            set(.failed(.address(.invalid)))
+            return
+        }
         await run(first, insecureFallback: candidates.dropFirst().first)
     }
 
@@ -72,6 +75,12 @@ public final class SetupModel {
         set(.checking(address))
         let result = await checker.check(address.url)
         guard mine == generation else { return }
+        // The caller's task was cancelled (a view went away): the checker's result is an
+        // artefact, so go back to entry instead of showing an offer or a failure.
+        guard !Task.isCancelled else {
+            set(.enteringAddress)
+            return
+        }
         switch result {
         case .ready(let health):
             set(.found(address, health))
