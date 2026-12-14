@@ -2,8 +2,7 @@
 
 Version 1, 2026-12-13, for tvOS 27. This page is the rule book. The source files it names
 live in [`design/`](../design): the colour catalog, the brand mark, the app icon layers and
-the static Top Shelf image. A design canvas with every board drawn at 1920 × 1080 pt
-accompanies it.
+the static Top Shelf image.
 
 The idea: the living room after the lights go down. A dark, warm room, the screen as the only
 bright thing in it, and two people on one sofa. The brand lives in colour, artwork and words.
@@ -18,7 +17,7 @@ specific to LoveseatTV and doesn't repeat them.
 
 | Word | On screen |
 |---|---|
-| Friendly | Plain, warm words. Rounded titles. Nothing that scolds, nags or shouts. |
+| Friendly | Plain, warm words. Rounded titles. Nothing that scolds or nags. |
 | Cinema | Artwork is the hero, full bleed. Chrome stays quiet. |
 | Cozy | Plum-black, never pure black; cream, never pure white. Warm light. |
 | Family | Readable from the sofa by anyone. Each person's things follow their tvOS user. |
@@ -69,7 +68,7 @@ Increase Contrast values are in the colorsets.
 - **Never colour alone.** Velvet always travels with `sofa.fill` or the word Together.
 - **Tint sparingly.** Liquid Glass gets a tint on one control at most (Together when on), on
   the background, never the label. Since the tvOS 27 SDK, buttons no longer take
-  `AccentColor` as their label tint, which suits this.
+  `AccentColor` as their label tint (tvOS 27 release notes), which suits this.
 - **Soften whites inside our own images** (icons, illustrations) in dark appearance; source
   artwork stays untouched. Test on several brands of TV.
 
@@ -99,9 +98,10 @@ system's rounded design, bold (`.fontDesign(.rounded)` and `.bold()`). No custom
 
 ## Layout
 
-- **Canvas:** 1920 × 1080 pt, inside CLAUDE.md's safe area. Rows may run past the safe area
+- **Canvas:** 1920 × 1080 pt (unverified, see Open questions), inside CLAUDE.md's safe area. Rows may run past the safe area
   and scroll; the system keeps the focused item in view.
-- **Tab bar:** system-owned, 68 pt tall, 46 pt from the top. We don't move or restyle it.
+- **Tab bar:** system-owned. Its 68 pt height and 46 pt top offset under Liquid Glass are
+  unverified (see Open questions). We don't move or restyle it.
 - **Grid:** 40 pt between columns, at least 100 pt between rows, more for titled rows.
   Unfocused widths from the HIG:
 
@@ -142,8 +142,8 @@ CLAUDE.md sets the focus and remote rules. On top of them:
 ## Materials and Liquid Glass
 
 - Our chrome is the tab bar, the Together button and player overlays; focused standard
-  buttons get glass from the system (on Apple TV 4K 2nd generation and later). Artwork,
-  video, cards, rows and tiles never do.
+  buttons get glass from the system; that this needs Apple TV 4K (2nd generation) or later
+  is unverified (see Open questions). Artwork, video, cards, rows and tiles never do.
 - Content-layer overlays use standard materials: `.regular` for partial overlays, `.thick`
   where the overlay needs a dark colour scheme (the HIG's tvOS table).
 - Clear glass over bright artwork gets a 35% dark dimming layer; over dark artwork it doesn't.
@@ -157,7 +157,7 @@ Each is a standard SwiftUI control in our colours and words.
   LoveseatTV is a hub, not a live-viewing app; if Live becomes the main use, the HIG's advice
   for live apps puts it first.
 - **Together button:** a `Button` that flips a `Bool`, beside the tab bar, never inside it
-  (`Toggle` can't take a glass style on tvOS). Off: `.buttonStyle(.glass)`, outline `sofa`.
+  (`Toggle` can't take a glass style on tvOS: SwiftUI's `ButtonToggleStyle` lists no tvOS). Off: `.buttonStyle(.glass)`, outline `sofa`.
   On: `.glassProminent` with `.tint(Color("TogetherFill"))` and `sofa.fill`. It carries
   `.accessibilityAddTraits(.isToggle)` and an `.accessibilityValue` of On or Off, so the
   state doesn't rest on the glyph or the tint. See the open question below.
@@ -199,8 +199,8 @@ Each is a standard SwiftUI control in our colours and words.
 - Text over artwork sits on a scrim from `Ground` (left and bottom gradients), never on
   Liquid Glass.
 - Missing artwork falls back to `Surface` with the title in Title 3 rounded, not a stock image.
-- Icons are SF Symbols (`sofa`, `sofa.fill`, `play.fill`, `plus`, `lightbulb.fill`,
-  `magnifyingglass`). The canvas draws stand-ins.
+- Icons are SF Symbols (`play.fill`, `plus`, `lightbulb.fill`, `magnifyingglass`, and
+  `sofa` and `sofa.fill`, which are unverified: see Open questions).
 
 ## Brand mark
 
