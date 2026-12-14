@@ -15,10 +15,14 @@ struct URLSessionTransportTests {
     }
 
     @Test(arguments: [
+        ("https://a.example/", "https://a.example/other", true),
+        ("https://a.example/", "https://A.Example:443/", true),
+        ("http://a.example/", "http://a.example:80/x", true),
         ("https://a.example/", "http://a.example/", false),
-        ("https://a.example/", "https://b.example/", true),
-        ("http://a.example/", "http://b.example/", true),
-        ("http://a.example/", "https://a.example/", true),
+        ("http://a.example/", "https://a.example/", false),
+        ("https://a.example/", "https://b.example/", false),
+        ("https://a.example/", "https://a.example:8443/", false),
+        ("http://a.example/", "http://a.example:8080/", false),
     ])
     func redirectDecision(from: String, to: String, allowed: Bool) throws {
         let source = try #require(URL(string: from))

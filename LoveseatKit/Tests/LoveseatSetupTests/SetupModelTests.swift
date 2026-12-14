@@ -118,6 +118,16 @@ struct SetupModelTests {
         #expect(model.state == .failed(.check(only[0], result)))
     }
 
+    @Test("A rejected HTTPS certificate fails without offering HTTP")
+    func certificateRejected() async throws {
+        let both = try AddressParser.candidates(from: "nas.local")
+        await checker.script(both[0].url, .unreachable(.certificateRejected))
+        await checker.script(both[1].url, .ready(health))
+        await model.submit("nas.local")
+        #expect(model.state == .failed(.check(both[0], .unreachable(.certificateRejected))))
+        #expect(await checker.calls == [both[0].url])
+    }
+
     @Test("Editing during a check returns to entry, and the stale result is discarded")
     func editDuringCheck() async throws {
         let both = try AddressParser.candidates(from: "nas.local")

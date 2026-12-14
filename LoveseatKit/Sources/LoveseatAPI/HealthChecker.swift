@@ -5,6 +5,8 @@ public enum Unreachable: Sendable, Equatable {
     case timedOut
     case cannotConnect
     case secureConnectionFailed
+    /// An HTTPS server answered with a certificate that isn't trusted.
+    case certificateRejected
     case insecureConnectionBlocked
     case other
 }
@@ -67,7 +69,10 @@ public struct HealthChecker: Sendable {
         switch error.code {
         case .timedOut: return .timedOut
         case .cannotFindHost, .cannotConnectToHost, .notConnectedToInternet: return .cannotConnect
-        case .serverCertificateUntrusted, .secureConnectionFailed: return .secureConnectionFailed
+        case .secureConnectionFailed: return .secureConnectionFailed
+        case .serverCertificateUntrusted, .serverCertificateHasBadDate,
+            .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
+            return .certificateRejected
         case .appTransportSecurityRequiresSecureConnection: return .insecureConnectionBlocked
         default: return .other
         }

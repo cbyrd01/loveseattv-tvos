@@ -86,7 +86,7 @@ public final class SetupModel {
         switch (result, insecureFallback) {
         case (.ready(let health), _):
             set(.found(address, health))
-        case (.unreachable, let fallback?):
+        case (.unreachable(let reason), let fallback?) where reason != .certificateRejected:
             set(.offerInsecure(fallback))
         default:
             set(.failed(.check(address, result)))

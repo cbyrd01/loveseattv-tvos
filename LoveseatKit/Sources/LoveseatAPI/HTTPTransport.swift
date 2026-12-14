@@ -8,7 +8,7 @@ public protocol HTTPTransport: Sendable {
 
 /// The production transport, backed by a `URLSession`. By default it owns an ephemeral session
 /// with a total deadline of `deadline`, reads at most one byte past the caller's cap and
-/// refuses an HTTPS to HTTP redirect.
+/// refuses a redirect to another origin.
 public struct URLSessionTransport: HTTPTransport {
     /// The longest any request may take, in seconds.
     public static let deadline: TimeInterval = 10
@@ -29,9 +29,16 @@ public struct URLSessionTransport: HTTPTransport {
         return configuration
     }
 
-    /// A redirect may not leave HTTPS for plain HTTP.
+    /// A redirect must stay on the same origin: scheme, host (any case) and port, with the
+    /// scheme's default port filled in.
     static func allowsRedirect(from: URL, to: URL) -> Bool {
-        !(from.scheme?.lowercased() == "https" && to.scheme?.lowercased() == "http")
+        origin(of: from) == origin(of: to)
+    }
+
+    private static func origin(of url: URL) -> [String?] {
+        let scheme = url.scheme?.lowercased()
+        let defaultPort = scheme == "https" ? 443 : scheme == "http" ? 80 : nil
+        return [scheme, url.host()?.lowercased(), (url.port ?? defaultPort).map(String.init)]
     }
 
     public func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse) {
@@ -55,7 +62,7 @@ private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
         willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        guard let from = task.originalRequest?.url, let to = request.url,
+        guard let from = response.url ?? task.originalRequest?.url, let to = request.url,
             URLSessionTransport.allowsRedirect(from: from, to: to)
         else { return completionHandler(nil) }
         completionHandler(request)

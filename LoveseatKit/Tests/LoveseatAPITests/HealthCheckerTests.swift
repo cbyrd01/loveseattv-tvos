@@ -86,7 +86,10 @@ struct HealthCheckerTests {
         (.cannotFindHost, .cannotConnect),
         (.cannotConnectToHost, .cannotConnect),
         (.notConnectedToInternet, .cannotConnect),
-        (.serverCertificateUntrusted, .secureConnectionFailed),
+        (.serverCertificateUntrusted, .certificateRejected),
+        (.serverCertificateHasBadDate, .certificateRejected),
+        (.serverCertificateHasUnknownRoot, .certificateRejected),
+        (.serverCertificateNotYetValid, .certificateRejected),
         (.secureConnectionFailed, .secureConnectionFailed),
         (.appTransportSecurityRequiresSecureConnection, .insecureConnectionBlocked),
     ])
