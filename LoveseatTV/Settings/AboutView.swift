@@ -19,12 +19,15 @@ struct AboutView: View {
                         .accessibilityHidden(true)
                 }
                 tmdbLogo
-                // Focusable so the remote can scroll down to the last line at large sizes.
+                // At large sizes, focusable (with the system highlight) so the remote can scroll to the
+                // last line.
                 VStack(alignment: .leading, spacing: 24) {
                     Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
                     Text("Streaming availability data is provided by JustWatch.")
                 }
-                .focusable()
+                .accessibilityElement(children: .combine)
+                .focusable(dynamicTypeSize.isAccessibilitySize)
+                .hoverEffect(.highlight)
             }
             .font(.body)
             .foregroundStyle(Color(.textPrimary))
@@ -36,6 +39,7 @@ struct AboutView: View {
                     RoundedRectangle(cornerRadius: 24).stroke(Color(.separator), lineWidth: 1)
                 }
             }
+            .padding([.leading, .top], 40)
         }
         .navigationTitle("About")
     }

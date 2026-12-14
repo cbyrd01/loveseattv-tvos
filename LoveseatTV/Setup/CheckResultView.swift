@@ -2,7 +2,8 @@ import LoveseatAPI
 import LoveseatSetup
 import SwiftUI
 
-/// What the check found, or why it didn't, with the next step.
+/// What the check found, or why it didn't, with the next step. The primary control takes
+/// the initial focus, so the text above it never does.
 struct CheckResultView: View {
     enum Result {
         case offerInsecure(ServerAddress)
@@ -12,7 +13,7 @@ struct CheckResultView: View {
 
     let result: Result
     let accept: () -> Void
-    /// Runs the check again on the same text.
+    /// Re-checks the address that failed.
     let retry: () -> Void
     let edit: () -> Void
     let confirm: (ServerAddress) -> Void
@@ -33,17 +34,19 @@ struct CheckResultView: View {
                         .font(.body)
                         .foregroundStyle(Color(.textSecondary))
                 }
-                Button("Continue") { confirm(address) }
+                Button("Continue") { confirm(address) }.focused($focused)
             }
+            .defaultFocus($focused, true)
         case .failed(let failure):
             SetupPage(
                 title: SetupMessages.title(for: failure), detail: SetupMessages.text(for: failure)
             ) {
-                Button("Try Again", action: retry)
+                Button("Try Again", action: retry).focused($focused)
                 if SetupMessages.offersChangeAddress(for: failure) {
                     Button("Change Address", action: edit)
                 }
             }
+            .defaultFocus($focused, true)
         }
     }
 }

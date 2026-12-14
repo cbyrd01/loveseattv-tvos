@@ -22,7 +22,9 @@ struct SetupPage<Controls: View>: View {
                         .font(.body)
                         .foregroundStyle(Color(.textSecondary))
                 }
+                .accessibilityElement(children: .combine)
                 .focusable(dynamicTypeSize.isAccessibilitySize)
+                .hoverEffect(.highlight)
                 controls
             }
             .frame(maxWidth: .infinity, alignment: .leading)

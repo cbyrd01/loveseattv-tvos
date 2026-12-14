@@ -8,6 +8,7 @@ struct SetupRequest: Equatable {
     enum Action: Equatable {
         case submit(String)
         case acceptInsecure(ServerAddress)
+        case retry
     }
 
     let id = UUID()
@@ -54,14 +55,18 @@ struct SetupView: View {
     private func result(_ result: CheckResultView.Result, accept: @escaping () -> Void = {})
         -> some View
     {
-        CheckResultView(result: result, accept: accept, retry: submit, edit: cancel, confirm: onConfirm)
-            .onExitCommand(perform: cancel)
+        CheckResultView(
+            result: result, accept: accept, retry: { pending = SetupRequest(action: .retry) }, edit: cancel,
+            confirm: onConfirm
+        )
+        .onExitCommand(perform: cancel)
     }
 
     private func run(_ action: SetupRequest.Action?) async {
         switch action {
         case .submit(let text): await setup.submit(text)
         case .acceptInsecure(let address): await setup.acceptInsecure(address)
+        case .retry: await setup.retry()
         case nil: break
         }
     }
