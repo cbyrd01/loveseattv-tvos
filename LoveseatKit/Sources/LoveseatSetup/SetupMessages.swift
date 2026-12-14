@@ -49,6 +49,13 @@ public enum SetupMessages {
         }
     }
 
+    /// Whether Change Address takes the initial focus: Try Again can't succeed when the system
+    /// blocks the address itself.
+    public static func prefersChangeAddress(for failure: SetupFailure) -> Bool {
+        if case .check(_, .unreachable(.insecureConnectionBlocked)) = failure { return true }
+        return false
+    }
+
     public static func text(for failure: SetupFailure) -> LocalizedStringResource {
         switch failure {
         case .address(let error): return text(for: error)

@@ -26,8 +26,8 @@ struct AboutView: View {
                     Text("Streaming availability data is provided by JustWatch.")
                 }
                 .accessibilityElement(children: .combine)
-                .focusable(dynamicTypeSize.isAccessibilitySize)
                 .hoverEffect(.highlight)
+                .focusable(dynamicTypeSize.isAccessibilitySize)
             }
             .font(.body)
             .foregroundStyle(Color(.textPrimary))

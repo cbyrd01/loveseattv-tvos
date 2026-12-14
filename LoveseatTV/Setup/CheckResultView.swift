@@ -41,9 +41,10 @@ struct CheckResultView: View {
             SetupPage(
                 title: SetupMessages.title(for: failure), detail: SetupMessages.text(for: failure)
             ) {
-                Button("Try Again", action: retry).focused($focused)
+                let changeFirst = SetupMessages.prefersChangeAddress(for: failure)
+                Button("Try Again", action: retry).focused($focused, equals: !changeFirst)
                 if SetupMessages.offersChangeAddress(for: failure) {
-                    Button("Change Address", action: edit)
+                    Button("Change Address", action: edit).focused($focused, equals: changeFirst)
                 }
             }
             .defaultFocus($focused, true)

@@ -2,8 +2,8 @@ import LoveseatAPI
 import LoveseatSetup
 import SwiftUI
 
-/// One request to the model. A new `id` restarts `.task(id:)`, so Try Again with the same
-/// text runs the check again.
+/// One request to the model. A new `id` restarts `.task(id:)`. Try Again re-checks the
+/// failed address through `SetupModel.retry()`.
 struct SetupRequest: Equatable {
     enum Action: Equatable {
         case submit(String)

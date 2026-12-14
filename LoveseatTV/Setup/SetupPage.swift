@@ -23,8 +23,8 @@ struct SetupPage<Controls: View>: View {
                         .foregroundStyle(Color(.textSecondary))
                 }
                 .accessibilityElement(children: .combine)
-                .focusable(dynamicTypeSize.isAccessibilitySize)
                 .hoverEffect(.highlight)
+                .focusable(dynamicTypeSize.isAccessibilitySize)
                 controls
             }
             .frame(maxWidth: .infinity, alignment: .leading)

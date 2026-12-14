@@ -135,4 +135,13 @@ struct SetupMessagesTests {
         #expect(!offered(.unreachable(.timedOut)))
         #expect(!offered(.unavailable(health("0.1.0", status: "unavailable"))))
     }
+
+    @Test func onlyABlockedHTTPAddressPrefersChangeAddress() throws {
+        let nas = try address("http://nas.local")
+        #expect(
+            SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.insecureConnectionBlocked))))
+        #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.certificateRejected))))
+        #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.timedOut))))
+        #expect(!SetupMessages.prefersChangeAddress(for: .address(.invalid)))
+    }
 }
