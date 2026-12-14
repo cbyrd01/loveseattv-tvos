@@ -152,6 +152,12 @@ update the docs when code changed and they didn't).
 - New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
+- **Research before proposing.** Before proposing how anything should work (architecture,
+  storage, security, a UX flow, product behaviour), read the Apple documentation, sample code,
+  HIG pages and WWDC sessions that cover the problem, in full, and look at how well-regarded
+  tvOS apps solve it. Cite them; keep Apple's guidance apart from other apps' behaviour, forum
+  reports and your own inference; name any source you couldn't check. A subagent asked for a
+  proposal gets this rule in its prompt, since not every agent reads this file.
 - Commit as often as is useful; each commit passes `mise run gate` (the pre-commit hook lints
   the staged files).
 - Once per pull request, before opening it: `/simplify`, then `/code-review high`, fixing
