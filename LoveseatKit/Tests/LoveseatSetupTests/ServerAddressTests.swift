@@ -36,6 +36,13 @@ struct ServerAddressTests {
     }
 
     @Test(
+        "A host that merely begins with http still parses, with both candidates",
+        arguments: ["httpbin.local", "https-nas:8080", "httpd.example/x"])
+    func httpLookalikeHosts(input: String) throws {
+        #expect(try AddressParser.candidates(from: input).count == 2)
+    }
+
+    @Test(
         "Bad input throws the matching error",
         arguments: [
             ("", AddressError.empty),
@@ -47,6 +54,12 @@ struct ServerAddressTests {
             ("host?x=1", .invalid),
             ("host#a", .invalid),
             ("ho st", .invalid),
+            ("http//Voyager.local:18080/ok", .malformedScheme),
+            ("https//x", .malformedScheme),
+            ("HTTP//x", .malformedScheme),
+            ("http:/x", .malformedScheme),
+            ("http:x", .malformedScheme),
+            ("https:x", .malformedScheme),
         ])
     func rejects(input: String, error: AddressError) {
         #expect(throws: error) { try AddressParser.candidates(from: input) }

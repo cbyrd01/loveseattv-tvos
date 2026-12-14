@@ -4,6 +4,8 @@ public import Foundation
 public enum Unreachable: Sendable, Equatable {
     case timedOut
     case cannotConnect
+    /// DNS found no host by that name, so plain HTTP would fail the same way.
+    case hostNotFound
     case secureConnectionFailed
     /// An HTTPS server answered with a certificate that isn't trusted.
     case certificateRejected
@@ -75,7 +77,8 @@ public struct HealthChecker: Sendable {
         guard let error = error as? URLError else { return .other }
         switch error.code {
         case .timedOut: return .timedOut
-        case .cannotFindHost, .cannotConnectToHost, .notConnectedToInternet: return .cannotConnect
+        case .cannotFindHost, .dnsLookupFailed: return .hostNotFound
+        case .cannotConnectToHost, .notConnectedToInternet: return .cannotConnect
         case .secureConnectionFailed: return .secureConnectionFailed
         case .serverCertificateUntrusted, .serverCertificateHasBadDate,
             .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:

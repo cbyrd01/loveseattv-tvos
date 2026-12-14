@@ -12,9 +12,14 @@ public struct ServerAddress: Sendable, Equatable {
 
 public enum AddressError: Error, Sendable, Equatable {
     case empty, unsupportedScheme, credentialsNotAllowed, invalid
+    /// `http` or `https` followed by `:` or `/` without `://`, such as `http//host`.
+    case malformedScheme
 }
 
 public enum AddressParser {
+    /// The schemes the app accepts, in the order it tries them when none was typed.
+    private static let schemes = ["https", "http"]
+
     /// The URLs to try for what the person typed: the given scheme alone, or HTTPS then HTTP
     /// when none was typed. "Has a scheme" means `://` is present, because `URLComponents`
     /// reads `nas.local:8080` as scheme `nas.local`.
@@ -22,22 +27,30 @@ public enum AddressParser {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw .empty }
 
-        let schemes: [String]
+        let tried: [String]
         let rest: String
         if let range = text.range(of: "://") {
             let scheme = text[..<range.lowerBound].lowercased()
-            guard scheme == "http" || scheme == "https" else { throw .unsupportedScheme }
-            schemes = [scheme]
+            guard schemes.contains(scheme) else { throw .unsupportedScheme }
+            tried = [scheme]
             rest = String(text[range.upperBound...])
         } else {
-            schemes = ["https", "http"]
+            guard !hasMalformedScheme(text) else { throw .malformedScheme }
+            tried = schemes
             rest = text
         }
         var result: [ServerAddress] = []
-        for scheme in schemes {
+        for scheme in tried {
             result.append(try address(scheme: scheme, rest: rest))
         }
         return result
+    }
+
+    /// Whether the text starts with `http` or `https` and then `:` or `/`, a scheme with its
+    /// `://` mistyped. A host like `httpbin.local` or `https-nas:8080` doesn't match.
+    private static func hasMalformedScheme(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return schemes.contains { lower.hasPrefix($0 + ":") || lower.hasPrefix($0 + "/") }
     }
 
     private static func address(scheme: String, rest: String) throws(AddressError) -> ServerAddress {

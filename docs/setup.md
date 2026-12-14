@@ -18,21 +18,23 @@ Type the address with or without a scheme. The app trims spaces and a trailing s
 
 ### Which plain HTTP addresses work
 
-Tested on 2026-12-13 in the tvOS 27.2 simulator, with no App Transport Security keys in the
-app's `Info.plist` (`LoveseatTVUITests/PlainHTTPUITests.swift`):
+Tested with no App Transport Security keys in the app's `Info.plist`
+(`LoveseatTVUITests/PlainHTTPUITests.swift`): on 2026-12-13 in the tvOS 27.2 simulator, and on
+2026-12-14 on an Apple TV 4K (3rd generation) running tvOS 27.3 beta (24K5286g), by hand and by
+the UI tests:
 
-| Address | Result |
-|---|---|
-| `http://127.0.0.1:<port>` | Connects. |
-| `http://<IP address on your network>:<port>` | Connects. |
-| `http://<name>.local:<port>` | Connects. |
+| Address | Simulator | Apple TV |
+|---|---|---|
+| `http://127.0.0.1:<port>` | Connects. | Not tried (the Apple TV's own loopback). |
+| `http://<IP address on your network>:<port>` | Connects. | Connects. |
+| `http://<name>.local:<port>` | Connects. | Connects. |
+| `<IP address on your network>:<port>`, no scheme | Asks "Use HTTP?", then connects. | Asks "Use HTTP?", then connects. |
 
-Adding `NSAllowsLocalNetworking` changed none of these, so the app doesn't set it. That is what the
-simulator showed; it shares the Mac's network, so a real Apple TV may differ. Plain HTTP to a
-public-style host name, such as `http://nas.example.com`, wasn't run; the app shows "This Apple
-TV won't use that address without encryption." if tvOS blocks an address. A device may also ask
-for Local Network access the first time the app contacts a server on your network. That prompt
-wasn't checked.
+Adding `NSAllowsLocalNetworking` changed none of these in the simulator, so the app doesn't set
+it. Plain HTTP to a public-style host name, such as `http://nas.example.com`, wasn't run; the app
+shows "This Apple TV won't use that address without encryption." if tvOS blocks an address.
+The Apple TV showed no Local Network prompt, and Apple's TN3179 lists tvOS as not supporting
+local network privacy. That was one device on one beta build.
 
 Leave the username and password out of the address.
 
@@ -44,6 +46,8 @@ Leave the username and password out of the address.
 | Use an address that starts with https:// or http://. | The address used another scheme, such as `ftp://`. | Use `https://` or `http://`, or no scheme. |
 | Leave the username and password out of the address. | The address had `user:password@` in it. | Remove it. |
 | That doesn't look like a server address. | The text isn't a host, or has a bad port. | Check it, then try again. |
+| Check the start of the address. It should begin with http:// or https://, or leave that part out. | The address began with `http` or `https` but not `://`, such as `http//nas.local`. | Fix the start, or leave the scheme out. |
+| Couldn't find a server by that name. Check that it's on and that the address is right, then try again. | No host has that name: a typo, a `.local` server that's off, or, for a `.ts.net` address, Tailscale not connected on this Apple TV. (A `.ts.net` address gets "Couldn't find that Tailscale name" and a Tailscale hint.) | Check the address and that the server is on (for `.ts.net`, that Tailscale is connected), then try again. The app doesn't offer HTTP: name lookup doesn't depend on the scheme, so HTTP should fail the same way (not tested). |
 | Can't reach your server. | Nothing answered in 10 seconds, the server refused the connection, or a secure connection couldn't be set up. | Check that the server is on and on the same network. For a `.ts.net` address, check that Tailscale is connected on this Apple TV. |
 | This Apple TV won't use that address without encryption. | tvOS blocked a plain `http://` address. | Use the server's `https://` address. |
 | Your server's certificate isn't trusted by this Apple TV. | The HTTPS certificate is self-signed, expired, from an unknown authority or not yet valid. | Fix the certificate, or enter the `http://` address to connect without encryption. |
@@ -58,5 +62,5 @@ the server is what needs fixing: a wrong service, a version mismatch, a certific
 
 If HTTPS can't connect, times out or fails to set up a secure connection, and the address had no
 scheme, the app asks "Use HTTP?" and waits for your answer. It never switches to HTTP by itself.
-It doesn't offer HTTP after a certificate problem, a gateway error or an unclassified error, or
-for a `.ts.net` address (tvOS blocks plain HTTP to it).
+It doesn't offer HTTP when no host has that name, after a certificate problem, a gateway error
+or an unclassified error, or for a `.ts.net` address (tvOS blocks plain HTTP to it).
