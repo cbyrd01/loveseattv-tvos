@@ -100,4 +100,38 @@ struct SetupMessagesTests {
             try address("https://nas.local"), .incompatible(health(long)))
         #expect(text(SetupMessages.text(for: failure)).count < 120)
     }
+
+    @Test func displayVersionCapsLength() {
+        #expect(SetupMessages.displayVersion("0.1.0") == "0.1.0")
+        let shown = SetupMessages.displayVersion(String(repeating: "9", count: 500))
+        #expect(shown.count == SetupMessages.maxVersionLength + 1)
+        #expect(shown.hasSuffix("…"))
+    }
+
+    @Test func titlesFollowTheCause() throws {
+        let nas = try address("https://nas.local")
+        func title(_ result: HealthCheckResult) -> String {
+            String(localized: SetupMessages.title(for: .check(nas, result)))
+        }
+        #expect(title(.unreachable(.timedOut)) == "Couldn't connect")
+        #expect(title(.unreachable(.insecureConnectionBlocked)) == "Couldn't connect")
+        #expect(title(.unreachable(.certificateRejected)) == "Check your server")
+        #expect(title(.notLoveseatServer) == "Check your server")
+        #expect(title(.unavailable(health("0.1.0", status: "unavailable"))) == "Check your server")
+        #expect(title(.incompatible(health("0.2.0"))) == "Check your server")
+        #expect(String(localized: SetupMessages.title(for: .address(.empty))) == "Find your server")
+    }
+
+    @Test func changeAddressIsOfferedWhenTheAddressOrServerIsTheProblem() throws {
+        let nas = try address("https://nas.local")
+        func offered(_ result: HealthCheckResult) -> Bool {
+            SetupMessages.offersChangeAddress(for: .check(nas, result))
+        }
+        #expect(offered(.notLoveseatServer))
+        #expect(offered(.incompatible(health("0.2.0"))))
+        #expect(offered(.unreachable(.certificateRejected)))
+        #expect(SetupMessages.offersChangeAddress(for: .address(.invalid)))
+        #expect(!offered(.unreachable(.timedOut)))
+        #expect(!offered(.unavailable(health("0.1.0", status: "unavailable"))))
+    }
 }

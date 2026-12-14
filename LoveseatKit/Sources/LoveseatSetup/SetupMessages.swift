@@ -23,6 +23,31 @@ public enum SetupMessages {
             comment: "Setup succeeded. The placeholder is the server's version, such as 0.1.0.")
     }
 
+    /// The screen title for a failure: what failed, in sentence case.
+    public static func title(for failure: SetupFailure) -> LocalizedStringResource {
+        switch failure {
+        case .address:
+            "Find your server"
+        case .check(_, .unreachable(.certificateRejected)):
+            "Check your server"
+        case .check(_, .unreachable):
+            "Couldn't connect"
+        case .check:
+            "Check your server"
+        }
+    }
+
+    /// Whether Change Address belongs beside Try Again: the address or the server is what to fix.
+    public static func offersChangeAddress(for failure: SetupFailure) -> Bool {
+        switch failure {
+        case .address: true
+        case .check(_, .notLoveseatServer), .check(_, .incompatible),
+            .check(_, .unreachable(.certificateRejected)):
+            true
+        case .check: false
+        }
+    }
+
     public static func text(for failure: SetupFailure) -> LocalizedStringResource {
         switch failure {
         case .address(let error): return text(for: error)
@@ -100,7 +125,8 @@ public enum SetupMessages {
         address.url.host()?.lowercased().hasSuffix(".ts.net") ?? false
     }
 
-    private static func displayVersion(_ version: String) -> String {
+    /// A server's version trimmed for the screen.
+    public static func displayVersion(_ version: String) -> String {
         version.count > maxVersionLength ? String(version.prefix(maxVersionLength)) + "…" : version
     }
 }
