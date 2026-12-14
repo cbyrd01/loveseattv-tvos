@@ -77,7 +77,9 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 - SwiftLint (`.swiftlint.yml`) enforces the Swift rules above as errors, and adds: functions at
   most 60 lines, cyclomatic complexity at most 12; no force unwrap, cast or `try!`, no
   implicitly unwrapped optionals.
-- Shell: 4-space indent, ShellCheck clean. A `// swiftlint:disable:next` or
+- Shell: 4-space indent, ShellCheck clean. Temporary files use
+  `mktemp -d "${TMPDIR:-/tmp}/name.XXXXXX"`: a bare `mktemp` on macOS ignores `TMPDIR`, which
+  the sandbox sets. A `// swiftlint:disable:next` or
   `# shellcheck disable=` carries its reason on the same line.
 - A task is done when `mise run gate` passes, with its output shown.
 

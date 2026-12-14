@@ -58,7 +58,7 @@ case "${1:-}" in
         ;;
 esac
 
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/check-apple-skills.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 xcrun agent skills export --output-dir "$tmp" >/dev/null
