@@ -19,12 +19,8 @@ See [docs/](docs/README.md).
 ## Development
 
 Xcode 27.2. `mise install && mise run setup`, then `mise run gate`. The app's logic lives in
-the `LoveseatKit` package; its tests run on the tvOS simulator:
-
-```sh
-xcodebuild test -workspace LoveseatKit -scheme LoveseatKit \
-    -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)'
-```
+the `LoveseatKit` package; `mise run test` runs its tests on the tvOS simulator and builds the
+app. The gate doesn't include it, because CI has no tvOS simulator yet.
 
 The app is `LoveseatTV.xcodeproj` (targets `LoveseatTV` and `LoveseatTVTopShelf`). It needs the
 tvOS 27 simulator runtime that ships with Xcode 27.2. Build settings live in `Config/*.xcconfig`;
