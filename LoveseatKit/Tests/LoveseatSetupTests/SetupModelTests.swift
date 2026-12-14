@@ -78,7 +78,7 @@ struct SetupModelTests {
         await model.submit("nas.local")
         #expect(model.state == .offerInsecure(both[1]))
         #expect(await checker.calls == [both[0].url])
-        await model.acceptInsecure()
+        await model.acceptInsecure(both[1])
         #expect(model.state == .found(both[1], health))
     }
 
@@ -168,9 +168,26 @@ struct SetupModelTests {
         #expect(model.state == .found(new[0], health))
     }
 
+    @Test("Accepting an earlier offer does not authorise a newer one")
+    func staleAcceptance() async throws {
+        let a = try AddressParser.candidates(from: "a.local")
+        let b = try AddressParser.candidates(from: "b.local")
+        await checker.script(a[0].url, .unreachable(.cannotConnect))
+        await checker.script(b[0].url, .unreachable(.cannotConnect))
+        await model.submit("a.local")
+        #expect(model.state == .offerInsecure(a[1]))
+        model.edit()
+        await model.submit("b.local")
+        #expect(model.state == .offerInsecure(b[1]))
+        await model.acceptInsecure(a[1])
+        #expect(model.state == .offerInsecure(b[1]))
+        #expect(await checker.calls == [a[0].url, b[0].url])
+    }
+
     @Test("acceptInsecure does nothing outside the offer")
-    func acceptInsecureElsewhere() async {
-        await model.acceptInsecure()
+    func acceptInsecureElsewhere() async throws {
+        let address = try #require(AddressParser.candidates(from: "http://nas.local").first)
+        await model.acceptInsecure(address)
         #expect(model.state == .enteringAddress)
         #expect(await checker.calls.isEmpty)
     }

@@ -58,11 +58,12 @@ public final class SetupModel {
         await run(first, insecureFallback: candidates.dropFirst().first)
     }
 
-    /// Checks the offered HTTP address. Does nothing in any other state.
-    public func acceptInsecure() async {
-        guard case .offerInsecure(let address) = state else { return }
+    /// Checks the HTTP address the person accepted. Does nothing unless `offered` is the offer
+    /// on screen, so a late acceptance of an earlier offer can't authorise a newer one.
+    public func acceptInsecure(_ offered: ServerAddress) async {
+        guard state == .offerInsecure(offered) else { return }
         generation += 1
-        await run(address, insecureFallback: nil)
+        await run(offered, insecureFallback: nil)
     }
 
     public func edit() {
