@@ -1,0 +1,69 @@
+public import Foundation
+
+/// Why a server couldn't be reached, in terms the setup screen can act on.
+public enum Unreachable: Sendable, Equatable {
+    case timedOut
+    case cannotConnect
+    case secureConnectionFailed
+    case insecureConnectionBlocked
+    case other
+}
+
+public enum HealthCheckResult: Sendable, Equatable {
+    case ready(Health)
+    case unavailable(Health)
+    case incompatible(Health)
+    /// Something answered, but it isn't a LoveseatTV server.
+    case notLoveseatServer
+    case unreachable(Unreachable)
+}
+
+/// Asks a server's `GET /health` whether it is a usable LoveseatTV server. Sends no credentials.
+public struct HealthChecker: Sendable {
+    /// The largest `/health` body decoded, in bytes.
+    static let maxBodyBytes = 65_536
+    static let timeout: TimeInterval = 10
+
+    private let transport: any HTTPTransport
+    private let requirement: ServerRequirement
+
+    public init(transport: any HTTPTransport, requirement: ServerRequirement = .current) {
+        self.transport = transport
+        self.requirement = requirement
+    }
+
+    public func check(_ base: URL) async -> HealthCheckResult {
+        var request = URLRequest(url: base.appending(path: "health"), timeoutInterval: Self.timeout)
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        do {
+            let (data, response) = try await transport.send(request)
+            return classify(data: data, status: response.statusCode)
+        } catch {
+            return .unreachable(Self.unreachable(for: error))
+        }
+    }
+
+    private func classify(data: Data, status: Int) -> HealthCheckResult {
+        guard data.count <= Self.maxBodyBytes, status == 200 || status == 503,
+            let health = try? JSONDecoder().decode(Health.self, from: data),
+            health.name == ServerRequirement.serverName
+        else { return .notLoveseatServer }
+        if status == 503 || health.status != "ok" { return .unavailable(health) }
+        guard let version = ServerVersion(health.version), requirement.accepts(version) else {
+            return .incompatible(health)
+        }
+        return .ready(health)
+    }
+
+    private static func unreachable(for error: any Error) -> Unreachable {
+        guard let error = error as? URLError else { return .other }
+        switch error.code {
+        case .timedOut: return .timedOut
+        case .cannotFindHost, .cannotConnectToHost, .notConnectedToInternet: return .cannotConnect
+        case .serverCertificateUntrusted, .secureConnectionFailed: return .secureConnectionFailed
+        case .appTransportSecurityRequiresSecureConnection: return .insecureConnectionBlocked
+        default: return .other
+        }
+    }
+}
