@@ -121,5 +121,32 @@
         ]
       }
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "excludedCommands": [
+      "git push *",
+      "git fetch *",
+      "git pull *",
+      "gh *",
+      "hc *",
+      "xcodebuild *",
+      "xcrun *"
+    ],
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "~/.local/share/mise",
+        "~/Library/Caches/mise",
+        "~/Library/Caches/SwiftLint"
+      ]
+    }
   }
 }
