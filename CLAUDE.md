@@ -112,11 +112,22 @@ Apple's Xcode agent skills (`swiftui-specialist`, `swiftui-whats-new-27`, `moder
 allow redistributing them. This file wins over any skill: Swift Testing only, `os.Logger` not
 `print`, no `#available` gating, and check each API's tvOS availability.
 
+## Xcode project
+
+- Change the `.xcodeproj` only with Xcode's own `xcrun xcodeproj` (targets, build settings,
+  groups, local packages); never edit its files by hand. Targets use filesystem-synchronized
+  folders, so adding or removing a source file needs no project change.
+- `xcodeproj pkg add-local` and `pkg link` for this repository's own packages only. A remote
+  package (`pkg add`) or a build-tool plugin (`pkg link-plugin`) is a dependency: vet it and
+  wait for the maintainer's approval, as in Dependencies.
+- The maintainer sets the signing team and capabilities in Xcode; Claude writes the
+  `.entitlements` files (each edit asks) and says which capabilities they need.
+
 ## Guardrails
 
-`.claude/settings.json` asks before Swift package commands and edits to `Package.swift`,
-entitlements, `mise.toml` and workflows, and denies edits to `Package.resolved`, the Xcode
-project (structural changes are made in Xcode by the maintainer), lockfiles, hooks,
+`.claude/settings.json` asks before `swift package` commands and edits to `Package.swift`,
+entitlements, `mise.toml` and workflows, and denies edits to `Package.resolved`, hand edits
+to the Xcode project (see Xcode project), lockfiles, hooks,
 `.swift-format`, `.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath`
 changes, force pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh`
 (see Merging), `format-lint.sh` (formats and lints each
