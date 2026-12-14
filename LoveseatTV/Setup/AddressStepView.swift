@@ -33,7 +33,20 @@ struct AddressStepView: View {
             .onSubmit(onContinue)
             .focused($fieldFocused)
             .accessibilityLabel(Text(Self.fieldTitle))
-            .accessibilityHint(message.map { Text($0) } ?? Text(verbatim: ""))
+            .modifier(MessageHint(message: message))
+    }
+}
+
+/// Reads the message as the field's hint, and adds no hint when there is none.
+private struct MessageHint: ViewModifier {
+    let message: LocalizedStringResource?
+
+    func body(content: Content) -> some View {
+        if let message {
+            content.accessibilityHint(Text(message))
+        } else {
+            content
+        }
     }
 }
 

@@ -12,7 +12,7 @@ public enum SetupFailure: Sendable, Equatable {
 /// HTTPS was unreachable for an address typed without a scheme, and show what was found.
 @MainActor @Observable
 public final class SetupModel {
-    public enum State: Equatable {
+    public enum State: Equatable, Sendable {
         case enteringAddress
         case checking(ServerAddress)
         case offerInsecure(ServerAddress)
@@ -99,10 +99,20 @@ public final class SetupModel {
         switch (result, insecureFallback) {
         case (.ready(let health), _):
             set(.found(address, health))
-        case (.unreachable(let reason), let fallback?) where reason != .certificateRejected:
+        case (.unreachable(let reason), let fallback?)
+        where Self.offersInsecure(after: reason, at: address):
             set(.offerInsecure(fallback))
         default:
             set(.failed(.check(address, result)))
+        }
+    }
+
+    /// Plain HTTP is worth offering only when nothing answered over HTTPS, and never for a
+    /// `.ts.net` host, which App Transport Security blocks over HTTP.
+    private static func offersInsecure(after reason: Unreachable, at address: ServerAddress) -> Bool {
+        switch reason {
+        case .cannotConnect, .timedOut, .secureConnectionFailed: !address.isTailscale
+        case .certificateRejected, .insecureConnectionBlocked, .gatewayError, .other: false
         }
     }
 

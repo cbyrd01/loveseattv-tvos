@@ -63,6 +63,18 @@ struct HealthCheckerTests {
         #expect(try await check(transport) == .notLoveseatServer)
     }
 
+    @Test(
+        "A gateway that answers for a server that didn't",
+        arguments: [
+            (502, "<html><body>Bad Gateway</body></html>"),
+            (503, "<html><body>Service Unavailable</body></html>"),
+            (504, "<html><body>Gateway Timeout</body></html>"),
+        ])
+    func gatewayErrors(status: Int, body: String) async throws {
+        let result = try await check(FakeTransport(status: status, body: body))
+        #expect(result == .unreachable(.gatewayError))
+    }
+
     private func padded(toBytes count: Int) -> String {
         let json = #"{"status":"ok","name":"loveseattv-server","version":"0.1.0"}"#
         return json + String(repeating: " ", count: count - json.utf8.count)

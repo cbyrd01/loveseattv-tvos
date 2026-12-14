@@ -27,12 +27,18 @@ public enum SetupMessages {
     public static func title(for failure: SetupFailure) -> LocalizedStringResource {
         switch failure {
         case .address:
-            "Find your server"
+            LocalizedStringResource(
+                "Find your server", bundle: #bundle,
+                comment: "Screen title when the address needs fixing.")
         case .check(_, .unreachable(.certificateRejected)), .check(_, .notLoveseatServer),
             .check(_, .unavailable), .check(_, .incompatible), .check(_, .ready):
-            "Check your server"
+            LocalizedStringResource(
+                "Check your server", bundle: #bundle,
+                comment: "Screen title when the address answered but the server isn't usable.")
         case .check(_, .unreachable):
-            "Couldn't connect"
+            LocalizedStringResource(
+                "Couldn't connect", bundle: #bundle,
+                comment: "Screen title when nothing answered at the address.")
         }
     }
 
@@ -63,13 +69,21 @@ public enum SetupMessages {
     private static func text(for error: AddressError) -> LocalizedStringResource {
         switch error {
         case .empty:
-            "Enter your server's address."
+            LocalizedStringResource(
+                "Enter your server's address.", bundle: #bundle,
+                comment: "Setup error: the address field was empty.")
         case .unsupportedScheme:
-            "Use an address that starts with https:// or http://."
+            LocalizedStringResource(
+                "Use an address that starts with https:// or http://.", bundle: #bundle,
+                comment: "Setup error: the address used a scheme other than http or https.")
         case .credentialsNotAllowed:
-            "Leave the username and password out of the address."
+            LocalizedStringResource(
+                "Leave the username and password out of the address.", bundle: #bundle,
+                comment: "Setup error: the address had user:password@ in it.")
         case .invalid:
-            "That doesn't look like a server address. Check it, then try again."
+            LocalizedStringResource(
+                "That doesn't look like a server address. Check it, then try again.",
+                bundle: #bundle, comment: "Setup error: the text isn't a usable host and port.")
         }
     }
 
@@ -110,6 +124,11 @@ public enum SetupMessages {
             return LocalizedStringResource(
                 "This Apple TV won't use that address without encryption. Try its https:// address.",
                 bundle: #bundle, comment: "Setup error: the system blocked a plain http:// address.")
+        case .gatewayError:
+            return LocalizedStringResource(
+                "Your address answered, but your server behind it didn't. Check that it's on, then try again.",
+                bundle: #bundle,
+                comment: "Setup error: a proxy or gateway answered with an error for the server behind it.")
         case .certificateRejected:
             return LocalizedStringResource(
                 "Your server's certificate isn't trusted by this Apple TV. Fix the certificate, or enter its http:// address to connect without encryption.",
@@ -126,9 +145,7 @@ public enum SetupMessages {
         }
     }
 
-    private static func isTailscale(_ address: ServerAddress) -> Bool {
-        address.url.host()?.lowercased().hasSuffix(".ts.net") ?? false
-    }
+    private static func isTailscale(_ address: ServerAddress) -> Bool { address.isTailscale }
 
     /// A server's version trimmed for the screen.
     public static func displayVersion(_ version: String) -> String {

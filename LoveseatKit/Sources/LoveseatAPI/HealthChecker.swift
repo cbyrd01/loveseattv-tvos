@@ -8,6 +8,8 @@ public enum Unreachable: Sendable, Equatable {
     /// An HTTPS server answered with a certificate that isn't trusted.
     case certificateRejected
     case insecureConnectionBlocked
+    /// The address answered, but the server behind it didn't (a proxy's 502, 503 or 504).
+    case gatewayError
     case other
 }
 
@@ -53,10 +55,15 @@ public struct HealthChecker: Sendable {
     }
 
     private func classify(data: Data, status: Int) -> HealthCheckResult {
+        if status == 502 || status == 504 { return .unreachable(.gatewayError) }
         guard data.count <= Self.maxBodyBytes, status == 200 || status == 503,
             let health = try? JSONDecoder().decode(Health.self, from: data),
             health.name == ServerRequirement.serverName
-        else { return .notLoveseatServer }
+        else {
+            // A 503 that isn't LoveseatTV's own health JSON is treated as a gateway error,
+            // typically a proxy whose backend is down.
+            return status == 503 ? .unreachable(.gatewayError) : .notLoveseatServer
+        }
         if status == 503 || health.status != "ok" { return .unavailable(health) }
         guard let version = ServerVersion(health.version), requirement.accepts(version) else {
             return .incompatible(health)

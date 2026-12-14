@@ -80,7 +80,7 @@ system's rounded design, bold (`.fontDesign(.rounded)` and `.bold()`). No custom
 
 | tvOS style | SwiftUI | Size/leading (pt) | LoveseatTV use |
 |---|---|---|---|
-| Title 1 | `.title` | 76/96 | Detail page title |
+| Title 1 | `.title` | 76/96 | Every screen title (setup, placeholders, Settings), through `screenTitle()` |
 | Title 2 | `.title2` | 57/66 | Tonight hero title |
 | Title 3 | `.title3` | 48/56 | Row titles |
 | Headline | `.headline` | 38/46 | Card titles on focus, Room tile names |
@@ -156,7 +156,7 @@ CLAUDE.md sets the focus and remote rules. On top of them:
 Each is a standard SwiftUI control in our colours and words.
 
 - **Top bar:** `TabView` with single-word tabs: Tonight, Live, Movies, Shows, Room, and search
-  as `Tab(role: .search)`, then Settings as a `gearshape` icon-only tab at the trailing end, beside
+  as `Tab(role: .search)`, then Settings as a `gearshape.fill` icon-only tab at the trailing end, beside
   search. The HIG's [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
   page lets a tvOS tab bar carry icons "like settings and search", and its
   [Settings](https://developer.apple.com/design/human-interface-guidelines/settings) page keeps
@@ -246,7 +246,7 @@ the launch screen, and keep it small over video.
   ads, no prices, only the current user's items.
 - **Static image:** `design/top-shelf/static.svg`, 2320 × 720 pt (export @1x and @2x). It isn't
   focusable, so nothing in it looks like a button.
-- **Launch screen:** static and unbranded: the `Ground` colour and the empty Tonight layout.
+- **Launch screen:** static and unbranded: the `Ground` colour only (`UILaunchScreen` in `Info.plist`).
 
 ## Accessibility
 

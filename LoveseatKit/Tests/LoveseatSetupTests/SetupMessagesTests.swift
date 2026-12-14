@@ -67,6 +67,18 @@ struct SetupMessagesTests {
                 + "or enter its http:// address to connect without encryption.")
     }
 
+    @Test func gatewayError() throws {
+        let failure = SetupFailure.check(
+            try address("https://nas.local"), .unreachable(.gatewayError))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Your address answered, but your server behind it didn't. Check that it's on, "
+                + "then try again.")
+        #expect(String(localized: SetupMessages.title(for: failure)) == "Couldn't connect")
+        #expect(SetupMessages.offersChangeAddress(for: failure))
+        #expect(!SetupMessages.prefersChangeAddress(for: failure))
+    }
+
     @Test func notLoveseatServer() throws {
         let failure = SetupFailure.check(try address("https://nas.local"), .notLoveseatServer)
         #expect(
@@ -116,6 +128,24 @@ struct SetupMessagesTests {
         #expect(
             SetupMessages.displayVersion(marks).unicodeScalars.count <= SetupMessages.maxVersionLength + 1)
         #expect(SetupMessages.displayVersion("\n\u{202E}") == "?")
+    }
+
+    /// `#bundle` names the package's resource bundle by URL, so lookups don't depend on the bundle
+    /// the toolchain picks for a bare literal.
+    private func inPackageBundle(_ resource: LocalizedStringResource) -> Bool {
+        if case .atURL = resource.bundle { return true }
+        return false
+    }
+
+    @Test func everyMessageResolvesInThePackageBundle() throws {
+        let nas = try address("https://nas.local")
+        #expect(inPackageBundle(SetupMessages.notEncrypted))
+        #expect(inPackageBundle(SetupMessages.title(for: .address(.empty))))
+        #expect(inPackageBundle(SetupMessages.title(for: .check(nas, .notLoveseatServer))))
+        #expect(inPackageBundle(SetupMessages.title(for: .check(nas, .unreachable(.timedOut)))))
+        for error in [AddressError.empty, .unsupportedScheme, .credentialsNotAllowed, .invalid] {
+            #expect(inPackageBundle(SetupMessages.text(for: .address(error))))
+        }
     }
 
     @Test func titlesFollowTheCause() throws {

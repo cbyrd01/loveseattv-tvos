@@ -82,6 +82,43 @@ struct SetupModelTests {
         #expect(model.state == .found(both[1], health))
     }
 
+    @Test(
+        "Only a connection failure offers HTTP",
+        arguments: [Unreachable.cannotConnect, .timedOut, .secureConnectionFailed])
+    func connectionFailuresOfferHTTP(reason: Unreachable) async throws {
+        let both = try AddressParser.candidates(from: "nas.local")
+        await checker.script(both[0].url, .unreachable(reason))
+        await model.submit("nas.local")
+        #expect(model.state == .offerInsecure(both[1]))
+    }
+
+    @Test(
+        "Other failures go to the failure screen without offering HTTP",
+        arguments: [Unreachable.other, .gatewayError, .insecureConnectionBlocked])
+    func otherFailuresDoNotOfferHTTP(reason: Unreachable) async throws {
+        let both = try AddressParser.candidates(from: "nas.local")
+        await checker.script(both[0].url, .unreachable(reason))
+        await model.submit("nas.local")
+        #expect(model.state == .failed(.check(both[0], .unreachable(reason))))
+        #expect(await checker.calls == [both[0].url])
+    }
+
+    @Test("A .ts.net host never gets an HTTP offer, because ATS blocks it")
+    func tailscaleHostDoesNotOfferHTTP() async throws {
+        let both = try AddressParser.candidates(from: "box.tail1234.ts.net")
+        await checker.script(both[0].url, .unreachable(.cannotConnect))
+        await model.submit("box.tail1234.ts.net")
+        #expect(model.state == .failed(.check(both[0], .unreachable(.cannotConnect))))
+    }
+
+    @Test("A host that only resembles .ts.net still gets the offer")
+    func lookalikeHostOffersHTTP() async throws {
+        let both = try AddressParser.candidates(from: "warts.net")
+        await checker.script(both[0].url, .unreachable(.cannotConnect))
+        await model.submit("warts.net")
+        #expect(model.state == .offerInsecure(both[1]))
+    }
+
     @Test("HTTPS reaching the wrong server fails without trying HTTP")
     func httpsWrongServer() async throws {
         let both = try AddressParser.candidates(from: "nas.local")
