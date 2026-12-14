@@ -145,7 +145,18 @@ struct SetupMessagesTests {
         let failure = SetupFailure.check(try address("https://nas.local"), .unreachable(.hostNotFound))
         #expect(
             text(SetupMessages.text(for: failure))
-                == "No server by that name was found on your network. Check the address, then try again.")
+                == "Couldn't find a server by that name. Check that it's on and that the address is right, then try again."
+        )
+        #expect(inPackageBundle(SetupMessages.text(for: failure)))
+    }
+
+    @Test func hostNotFoundOnTailscaleMentionsTailscale() throws {
+        let failure = SetupFailure.check(
+            try address("https://box.tail1234.ts.net"), .unreachable(.hostNotFound))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Couldn't find that Tailscale name. Check that Tailscale is connected on this Apple TV and that the address is right."
+        )
         #expect(inPackageBundle(SetupMessages.text(for: failure)))
     }
 
@@ -198,7 +209,7 @@ struct SetupMessagesTests {
         let nas = try address("http://nas.local")
         #expect(
             SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.insecureConnectionBlocked))))
-        #expect(SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.hostNotFound))))
+        #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.hostNotFound))))
         #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.certificateRejected))))
         #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.timedOut))))
         #expect(!SetupMessages.prefersChangeAddress(for: .address(.invalid)))

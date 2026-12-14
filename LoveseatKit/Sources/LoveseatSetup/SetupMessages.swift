@@ -53,13 +53,10 @@ public enum SetupMessages {
     }
 
     /// Whether Change Address takes the initial focus: Try Again can't succeed when the system
-    /// blocks the address or no host has that name.
+    /// blocks the address itself.
     public static func prefersChangeAddress(for failure: SetupFailure) -> Bool {
-        switch failure {
-        case .check(_, .unreachable(.insecureConnectionBlocked)), .check(_, .unreachable(.hostNotFound)):
-            true
-        case .address, .check: false
-        }
+        if case .check(_, .unreachable(.insecureConnectionBlocked)) = failure { return true }
+        return false
     }
 
     public static func text(for failure: SetupFailure) -> LocalizedStringResource {
@@ -133,9 +130,14 @@ public enum SetupMessages {
                 "This Apple TV won't use that address without encryption. Try its https:// address.",
                 bundle: #bundle, comment: "Setup error: the system blocked a plain http:// address.")
         case .hostNotFound:
-            return LocalizedStringResource(
-                "No server by that name was found on your network. Check the address, then try again.",
-                bundle: #bundle, comment: "Setup error: DNS found no host with the typed name.")
+            return isTailscale(address)
+                ? LocalizedStringResource(
+                    "Couldn't find that Tailscale name. Check that Tailscale is connected on this Apple TV and that the address is right.",
+                    bundle: #bundle,
+                    comment: "Setup error: no host has that Tailscale (.ts.net) name.")
+                : LocalizedStringResource(
+                    "Couldn't find a server by that name. Check that it's on and that the address is right, then try again.",
+                    bundle: #bundle, comment: "Setup error: no host has the typed name.")
         case .gatewayError:
             return LocalizedStringResource(
                 "Your address answered, but your server behind it didn't. Check that it's on, then try again.",
