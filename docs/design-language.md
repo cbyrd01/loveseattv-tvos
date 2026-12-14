@@ -29,12 +29,11 @@ exception that needs a reason.
 
 ## Colour
 
-Every colour is a named asset in `design/Colors.xcassets` with four values: light, dark, and an
+Every colour is a named asset in `LoveseatTV/Assets.xcassets` with four values: light, dark, and an
 Increase Contrast version of each. Apple asks for light, dark and increased-contrast variants
 of every custom colour, even in an app that leans one way, so Liquid Glass can adapt. The
-colorsets are the source of truth; the hex values below are for reading. In Phase 3 these
-colorsets move into the app target's asset catalog, replacing the template's `AccentColor`,
-and this path changes with them.
+colorsets are the source of truth; the hex values below are for reading. They live in the
+app target's asset catalog, `LoveseatTV/Assets.xcassets`, including `AccentColor`.
 
 | Asset | Name | Used for | Dark | Light |
 |---|---|---|---|---|
@@ -54,7 +53,9 @@ Increase Contrast values are in the colorsets.
 
 - **Contrast.** The HIG's floor is 4.5:1 (3:1 for text at 18 pt and up, which is all tvOS
   text), and its Dark Mode page asks custom colours to aim for 7:1. We hold 7:1 as a house
-  rule: every text colour reaches it on `Ground` and `Surface`, in both appearances. Accents
+  rule: every text colour we draw reaches it on `Ground` and `Surface`, in both appearances.
+  System-drawn text (a text field's placeholder) follows the system's contrast, so the rule
+  can't apply to it; the example address lives in the detail line above the field. Accents
   stay above 4.5:1 on all three grounds. Recheck with any new pairing.
 - **Appearance.** Follow the system, Auto included; it can switch while the app runs. Night is
   drawn first, Matinee (light) ships too, and there is no in-app appearance setting.
@@ -100,8 +101,10 @@ system's rounded design, bold (`.fontDesign(.rounded)` and `.bold()`). No custom
 
 - **Canvas:** 1920 × 1080 pt (unverified, see Open questions), inside CLAUDE.md's safe area. Rows may run past the safe area
   and scroll; the system keeps the focused item in view.
-- **Tab bar:** system-owned. Its 68 pt height and 46 pt top offset under Liquid Glass are
-  unverified (see Open questions). We don't move or restyle it.
+- **Tab bar:** system-owned: 68 pt high, 46 pt from the top (the HIG says so, and the
+  simulator screenshots match). We don't move or restyle it. Tab icons are filled symbols
+  (`moon.stars.fill`, `film.fill`, `tv.fill`, `lightbulb.fill`, `gearshape.fill`; Live's
+  `dot.radiowaves.left.and.right` has no filled form).
 - **Grid:** 40 pt between columns, at least 100 pt between rows, more for titled rows.
   Unfocused widths from the HIG:
 
@@ -153,7 +156,16 @@ CLAUDE.md sets the focus and remote rules. On top of them:
 Each is a standard SwiftUI control in our colours and words.
 
 - **Top bar:** `TabView` with single-word tabs: Tonight, Live, Movies, Shows, Room, and search
-  as `Tab(role: .search)`. Tonight comes first because the app is mostly for browsing and
+  as `Tab(role: .search)`, then Settings as a `gearshape` icon-only tab at the trailing end, beside
+  search. The HIG's [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+  page lets a tvOS tab bar carry icons "like settings and search", and its
+  [Settings](https://developer.apple.com/design/human-interface-guidelines/settings) page keeps
+  infrequently changed settings, accounts included, in the app. A Settings bundle can't hold
+  About's logo or an action such as forgetting the server. Settings sits under one "Settings" title
+  with two panes side by side below the pinned tab bar: a list of Server, Profile and About in
+  the leading third (a check marks the chosen one; focus on a row chooses it), and the pane in
+  the other two thirds. The rows of the Server pane are read-only, focusable and lift on focus, so the remote
+  can move into the pane. Tonight comes first because the app is mostly for browsing and
   resuming; if Live becomes the main use, the HIG's advice for live apps puts it first.
 - **Together button:** a `Button` that flips a `Bool`, beside the tab bar, never inside it
   (`Toggle` can't take a glass style on tvOS: SwiftUI's `ButtonToggleStyle` lists no tvOS). Off: `.buttonStyle(.glass)`, outline `sofa`.
@@ -179,7 +191,13 @@ Each is a standard SwiftUI control in our colours and words.
   `contextualActions` item; Up Next through `AVContentProposal`. Resume without asking; after
   playback, land on the detail page with Resume. Logos over video stay small.
 - **About:** the attribution CLAUDE.md requires, with TMDB's logo as TMDB supplies it, in
-  Body on `Surface`.
+  Body on `Surface`. In light appearance the gradient logo is under 2:1 on white, so it sits
+  on a rounded plate in TMDB's primary dark blue (`TMDBPlate`, `#0D253F`); dark appearance
+  needs none. TMDB's terms ask that its logo be less prominent than the app's own mark, so the
+  page uses TMDB's short logo at a quarter of the mark's height, at every text size; the mark
+  stays at accessibility sizes (its height capped at 128 pt). At accessibility text sizes the
+  attribution text is focusable, with the system highlight, so the remote can scroll to the
+  last line.
 
 ## Words
 
@@ -248,7 +266,7 @@ CLAUDE.md lists the settings every screen respects. In addition:
 - **Play/Pause on browse screens.** CLAUDE.md has it act on the focused media. The HIG only
   describes Play/Pause during playback, so prototype the browse behaviour.
 - **Unverified:** the 1920 × 1080 pt screen (implied by the HIG, stated only by third
-  parties); the 68 pt / 46 pt tab bar under Liquid Glass; the `sofa` and `sofa.fill` SF
+  parties); the `sofa` and `sofa.fill` SF
   Symbols; that only Apple TV 4K (2nd generation) and later draw the Liquid Glass focus
   edge; the icon and Top Shelf image wells in Xcode 27.2; the numeric safe zone for icon
   layers, which lives in Apple's production templates.

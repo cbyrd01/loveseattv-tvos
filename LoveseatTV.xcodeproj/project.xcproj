@@ -1,0 +1,139 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    { "name": "Debug", "file": "Config/Debug.xcconfig" },
+    { "name": "Release", "file": "Config/Release.xcconfig" },
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+    ],
+  },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "LoveseatKit",
+    },
+  ],
+  "files": [
+    {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/LoveseatTV.app", "id": "83C2C03630CF9ACE002591FE", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/LoveseatTVTopShelf.appex", "id": "83CD3E6230CF9ACF0079C6FC", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "LoveseatTV/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/LoveseatTVUITests.xctest", "id": "83B288BA30CFA6F50026CD59", "type": "wrapper.cfbundle", "index": false },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "LoveseatTV",
+      "target-membership": [
+        "LoveseatTV",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "LoveseatTV",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "LoveseatTVTopShelf",
+      "target-membership": [
+        "LoveseatTVTopShelf",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "LoveseatTVTopShelf",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Config",
+      "children": [
+        { "path": "Shared.xcconfig" },
+        { "path": "Debug.xcconfig" },
+        { "path": "Release.xcconfig" },
+        { "path": "TopShelf.xcconfig" },
+        { "path": "UITests.xcconfig" },
+      ],
+    },
+    { "kind": "folder", "path": "LoveseatTVUITests", "target-membership": [ "LoveseatTVUITests" ] },
+  ],
+  "targets": [
+    {
+      "name": "LoveseatTV",
+      "id": "83C2C03530CF9ACE002591FE",
+      "product": "Products/LoveseatTV.app",
+      "product-type": "application",
+      "dependencies": [
+        "LoveseatTVTopShelf",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
+      ],
+      "package-product-members": [
+        {
+          "package": "LoveseatKit",
+          "product-name": "LoveseatKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+    }, {
+      "name": "LoveseatTVTopShelf",
+      "id": "83CD3E6130CF9ACF0079C6FC",
+      "product": "Products/LoveseatTVTopShelf.appex",
+      "product-type": "app-extension",
+      "specialized-configurations": [
+        { "name": "Debug", "file": "Config/TopShelf.xcconfig" },
+        { "name": "Release", "file": "Config/TopShelf.xcconfig" },
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "LoveseatKit",
+          "product-name": "LoveseatKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+    }, {
+      "name": "LoveseatTVUITests",
+      "id": "83B288B930CFA6F50026CD59",
+      "product": "Products/LoveseatTVUITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "specialized-configurations": [
+        { "name": "Debug", "file": "Config/UITests.xcconfig" },
+        { "name": "Release", "file": "Config/UITests.xcconfig" },
+      ],
+      "dependencies": [
+        "LoveseatTV",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+      },
+    },
+  ],
+}

@@ -200,4 +200,35 @@ struct SetupModelTests {
         model.edit()
         #expect(model.state == .enteringAddress)
     }
+
+    @Test("retry after an accepted HTTP address checks it again and offers nothing")
+    func retryAcceptedHTTP() async throws {
+        let both = try AddressParser.candidates(from: "nas.local")
+        await checker.script(both[0].url, .unreachable(.cannotConnect))
+        await checker.script(both[1].url, .unreachable(.timedOut))
+        await model.submit("nas.local")
+        await model.acceptInsecure(both[1])
+        #expect(model.state == .failed(.check(both[1], .unreachable(.timedOut))))
+        await checker.script(both[1].url, .ready(health))
+        await model.retry()
+        #expect(model.state == .found(both[1], health))
+        #expect(await checker.calls == [both[0].url, both[1].url, both[1].url])
+    }
+
+    @Test("retry of an HTTPS address typed without a scheme follows the submit flow")
+    func retryHTTPS() async throws {
+        let both = try AddressParser.candidates(from: "nas.local")
+        await checker.script(both[0].url, .notLoveseatServer)
+        await model.submit("nas.local")
+        await checker.script(both[0].url, .unreachable(.cannotConnect))
+        await model.retry()
+        #expect(model.state == .offerInsecure(both[1]))
+    }
+
+    @Test("retry does nothing outside a failed check")
+    func retryElsewhere() async {
+        await model.retry()
+        #expect(model.state == .enteringAddress)
+        #expect(await checker.calls.isEmpty)
+    }
 }

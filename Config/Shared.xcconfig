@@ -1,0 +1,38 @@
+// Every build setting LoveseatTV owns. Never set these in the Xcode project.
+// The signing team goes in Config/Local.xcconfig (git-ignored): DEVELOPMENT_TEAM = <team id>
+
+SDKROOT = appletvos
+ALWAYS_SEARCH_USER_PATHS = NO
+TARGETED_DEVICE_FAMILY = 3
+TVOS_DEPLOYMENT_TARGET = 27.0
+PRODUCT_BUNDLE_IDENTIFIER = io.github.cbyrd01.LoveseatTV
+PRODUCT_NAME = $(TARGET_NAME)
+INFOPLIST_KEY_CFBundleDisplayName = LoveseatTV
+INFOPLIST_FILE = LoveseatTV/Info.plist
+GENERATE_INFOPLIST_FILE = YES
+CODE_SIGN_ENTITLEMENTS = LoveseatTV/LoveseatTV.entitlements
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+
+// The version a release ships, and its build number.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+INFOPLIST_KEY_NSHumanReadableCopyright = © 2026 Christopher Byrd. Apache-2.0 License.
+
+// Swift 6, strict concurrency, warnings are errors.
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+GCC_TREAT_WARNINGS_AS_ERRORS = YES
+
+// MainActor by default, plus Approachable Concurrency, which turns on the
+// NonisolatedNonsendingByDefault and InferIsolatedConformances features that
+// LoveseatKit's Package.swift enables by name.
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES
+SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
+SWIFT_UPCOMING_FEATURE_INTERNAL_IMPORTS_BY_DEFAULT = YES
+
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"

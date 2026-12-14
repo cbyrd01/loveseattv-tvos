@@ -1,0 +1,60 @@
+# Setting up
+
+On first launch, LoveseatTV asks for the address of your `loveseattv-server`. It checks the
+server's `/health` and, if it answers as a LoveseatTV server of a version the app works with,
+shows "Found your server". Nothing is saved between launches yet, so you enter it each time.
+
+## Address forms
+
+Type the address with or without a scheme. The app trims spaces and a trailing slash.
+
+- `https://box.tailnet-name.ts.net`: HTTPS through Tailscale Serve, or any reverse proxy with
+  a certificate this Apple TV trusts. Use this when you can: the connection is encrypted.
+- `nas.local:8080`: no scheme. The app tries `https://` first. If nothing answers over HTTPS,
+  it asks before trying `http://`.
+- `http://nas.local:8080`: plain HTTP on your home network. Anything between this Apple TV and
+  the server travels unencrypted, so anyone on that network could read it. The app says "Not
+  encrypted on your network." after it connects this way.
+
+### Which plain HTTP addresses work
+
+Tested on 2026-12-13 in the tvOS 27.2 simulator, with no App Transport Security keys in the
+app's `Info.plist` (`LoveseatTVUITests/PlainHTTPUITests.swift`):
+
+| Address | Result |
+|---|---|
+| `http://127.0.0.1:<port>` | Connects. |
+| `http://<IP address on your network>:<port>` | Connects. |
+| `http://<name>.local:<port>` | Connects. |
+
+Adding `NSAllowsLocalNetworking` changed none of these, so the app doesn't set it. That is what the
+simulator showed; it shares the Mac's network, so a real Apple TV may differ. Plain HTTP to a
+public-style host name, such as `http://nas.example.com`, wasn't run; the app shows "This Apple
+TV won't use that address without encryption." if tvOS blocks an address. A device may also ask
+for Local Network access the first time the app contacts a server on your network. That prompt
+wasn't checked.
+
+Leave the username and password out of the address.
+
+## What each message means
+
+| Message | What happened | What to do |
+|---|---|---|
+| Enter your server's address. | The field was empty. | Type the address. |
+| Use an address that starts with https:// or http://. | The address used another scheme, such as `ftp://`. | Use `https://` or `http://`, or no scheme. |
+| Leave the username and password out of the address. | The address had `user:password@` in it. | Remove it. |
+| That doesn't look like a server address. | The text isn't a host, or has a bad port. | Check it, then try again. |
+| Can't reach your server. | Nothing answered in 10 seconds, the server refused the connection, or a secure connection couldn't be set up. | Check that the server is on and on the same network. For a `.ts.net` address, check that Tailscale is connected on this Apple TV. |
+| This Apple TV won't use that address without encryption. | tvOS blocked a plain `http://` address. | Use the server's `https://` address. |
+| Your server's certificate isn't trusted by this Apple TV. | The HTTPS certificate is self-signed, expired, from an unknown authority or not yet valid. | Fix the certificate, or enter the `http://` address to connect without encryption. |
+| Something answered, but it isn't a LoveseatTV server. | The address reached another service. | Check the address and port. |
+| Your server (version x) is on but not ready. | The server answered 503 while it starts or when a dependency is down. | Check its logs, then try again. |
+| Your server is version x; this app needs 0.1. | The versions don't match. | Update the server or the app. |
+
+Try Again runs the check again on the same address. Change Address appears when the address or
+the server is what needs fixing: a wrong service, a version mismatch, a certificate problem, or an address nothing answers at
+(a mistyped address looks the same as a server that is off).
+
+If HTTPS can't connect and the address had no scheme, the app asks "Use HTTP?" and waits for
+your answer. It never switches to HTTP by itself, and it doesn't offer HTTP after a certificate
+problem.

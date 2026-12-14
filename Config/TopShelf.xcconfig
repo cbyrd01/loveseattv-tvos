@@ -1,0 +1,9 @@
+// The Top Shelf extension: Shared.xcconfig with its own identity.
+
+#include "Shared.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = io.github.cbyrd01.LoveseatTV.TopShelf
+INFOPLIST_KEY_CFBundleDisplayName = LoveseatTV Top Shelf
+INFOPLIST_FILE = LoveseatTVTopShelf/Info.plist
+CODE_SIGN_ENTITLEMENTS = LoveseatTVTopShelf/LoveseatTVTopShelf.entitlements
+SKIP_INSTALL = YES

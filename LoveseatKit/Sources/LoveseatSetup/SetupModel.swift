@@ -36,6 +36,8 @@ public final class SetupModel {
     private let checker: any HealthChecking
     /// Bumped by every new action, so a check that finishes late can tell it was superseded.
     private var generation = 0
+    /// The HTTP address offered if the last-checked address turns out unreachable, if any.
+    private var lastFallback: ServerAddress?
     private static let log = Logger(subsystem: "io.github.cbyrd01.LoveseatTV", category: "setup")
 
     public init(checker: any HealthChecking) {
@@ -66,6 +68,15 @@ public final class SetupModel {
         await run(offered, insecureFallback: nil)
     }
 
+    /// Checks the address that just failed again, with the same fallback it had the first time,
+    /// so an HTTP address the person accepted isn't swapped for an HTTPS attempt. Does nothing
+    /// unless a check has failed.
+    public func retry() async {
+        guard case .failed(.check(let address, _)) = state else { return }
+        generation += 1
+        await run(address, insecureFallback: lastFallback)
+    }
+
     public func edit() {
         generation += 1
         set(.enteringAddress)
@@ -73,6 +84,7 @@ public final class SetupModel {
 
     private func run(_ address: ServerAddress, insecureFallback: ServerAddress?) async {
         let mine = generation
+        lastFallback = insecureFallback
         set(.checking(address))
         let result: HealthCheckResult
         do {
