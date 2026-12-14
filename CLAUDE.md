@@ -32,7 +32,10 @@ what a couple watches as one.
   Credentials live in the Keychain. Everything the server and Home Assistant send is untrusted.
 - Show TMDB's logo and "This product uses the TMDB API but is not endorsed or certified by
   TMDB." in About, and credit streaming availability to JustWatch.
-- Swift Testing (`import Testing`), TDD: watch each test fail before writing the code.
+- Swift Testing (`import Testing`), TDD: watch each test fail before writing the code. The one
+  exception is the `LoveseatTVUITests` target, which uses XCTest because UI automation
+  (`XCUIApplication`, `XCUIRemote`) has no Swift Testing form; the maintainer approved it on
+  2026-12-13.
 - Log with `os.Logger`; no `print`. Never log tokens, viewing history or profile names.
 - Small, single-purpose files of at most 400 lines. Comments state the current rule or fact.
 
@@ -116,7 +119,8 @@ The checks run as early as they can, so write to them rather than fixing afterwa
 
 Apple's Xcode agent skills (`swiftui-specialist`, `swiftui-whats-new-27`, `modernize-tests`,
 `xctrace`) are installed into `.claude/skills/` by `mise run setup`; Apple's licence doesn't
-allow redistributing them. This file wins over any skill: Swift Testing only, `os.Logger` not
+allow redistributing them. This file wins over any skill: Swift Testing only (UI tests
+excepted, as above), `os.Logger` not
 `print`, no `#available` gating, and check each API's tvOS availability.
 
 ## Xcode project
@@ -127,8 +131,9 @@ allow redistributing them. This file wins over any skill: Swift Testing only, `o
 - `xcodeproj pkg add-local` and `pkg link` for this repository's own packages only. A remote
   package (`pkg add`) or a build-tool plugin (`pkg link-plugin`) is a dependency: vet it and
   wait for the maintainer's approval, as in Dependencies.
-- The maintainer sets the signing team and capabilities in Xcode; Claude writes the
-  `.entitlements` files (each edit asks) and says which capabilities they need.
+- The maintainer's signing team lives in the git-ignored `Config/Local.xcconfig`, never in the
+  project (Xcode's Team pop-up writes it there). The maintainer adds capabilities in Xcode;
+  Claude writes the `.entitlements` files (each edit asks) and says which capabilities they need.
 
 ## Guardrails
 

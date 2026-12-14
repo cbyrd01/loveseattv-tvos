@@ -157,7 +157,11 @@ Each is a standard SwiftUI control in our colours and words.
 
 - **Top bar:** `TabView` with single-word tabs: Tonight, Live, Movies, Shows, Room, and search
   as `Tab(role: .search)`, then Settings as a `gearshape` icon-only tab at the trailing end, beside
-  search (see `notes/specs/settings-research.md`). Settings sits under one "Settings" title
+  search. The HIG's [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+  page lets a tvOS tab bar carry icons "like settings and search", and its
+  [Settings](https://developer.apple.com/design/human-interface-guidelines/settings) page keeps
+  infrequently changed settings, accounts included, in the app. A Settings bundle can't hold
+  About's logo or an action such as forgetting the server. Settings sits under one "Settings" title
   with two panes side by side below the pinned tab bar: a list of Server, Profile and About in
   the leading third (a check marks the chosen one; focus on a row chooses it), and the pane in
   the other two thirds. The rows of the Server pane are read-only, focusable and lift on focus, so the remote
