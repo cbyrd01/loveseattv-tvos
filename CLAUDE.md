@@ -17,7 +17,8 @@ what a couple watches as one.
 
 - Once per clone: `mise install`, then `mise run setup` (git hooks, and Apple's Xcode agent
   skills exported from your Xcode if they match `scripts/apple-skills.sha256`).
-- `mise run gate`: `swift format lint --strict` and gitleaks over the whole history.
+- `mise run gate`: swift-format (strict) and SwiftLint, ShellCheck and shfmt, zizmor, the hook
+  tests, and gitleaks over the whole history.
 - Building needs only Xcode 27.2.
 
 ## Engineering rules
@@ -63,6 +64,36 @@ rather than guessing. The `hig-reviewer` agent checks every UI change.
   `Sendable` data, structured concurrency (`.task {}`, `async let`, task groups) and
   cancellation; no callbacks, Combine or `DispatchQueue` in new code.
 
+## Passing the gate the first time
+
+The checks run as early as they can, so write to them rather than fixing afterwards:
+
+- **Each edit:** a hook formats and lints the file (swift-format and SwiftLint; shfmt and
+  ShellCheck; zizmor) and returns what's left. Fix it before the next edit. **Each stop:** the
+  same on changed Swift. **Each commit:** the staged files' linters. **CI:** all of `mise run gate`.
+- SwiftLint (`.swiftlint.yml`) enforces the Swift rules above as errors, and adds: functions at
+  most 60 lines, cyclomatic complexity at most 12; no force unwrap, cast or `try!`, no
+  implicitly unwrapped optionals.
+- Shell: 4-space indent, ShellCheck clean. A `// swiftlint:disable:next` or
+  `# shellcheck disable=` carries its reason on the same line.
+- A task is done when `mise run gate` passes, with its output shown.
+
+## Documentation and writing
+
+@docs/writing-style.md
+
+- Everything Claude writes follows `docs/writing-style.md` (imported above): docs, comments,
+  commit messages, pull request titles and descriptions, issues, review replies and web pages.
+- `README.md` says what the project is, what it needs and how to start. `docs/` holds the
+  rest, written for the people using the app and the person setting it up first, then for contributors. Claude decides what to
+  document and when.
+- Docs change in the same commit as the behaviour, setup, configuration, commands, API or
+  architecture they describe.
+- **Architecture:** the system's C4 model (Structurizr DSL) lives in loveseattv-server at
+  `docs/architecture/workspace.dsl`. Once the app has structure worth drawing, its component
+  views can live here in `docs/architecture/`, and they change in the same pull request as the
+  code they describe.
+
 ## Dependencies: a hard rule
 
 - **Never add, replace or major-upgrade a third-party dependency without the maintainer's
@@ -87,25 +118,58 @@ allow redistributing them. This file wins over any skill: Swift Testing only, `o
 entitlements, `mise.toml` and workflows, and denies edits to `Package.resolved`, the Xcode
 project (structural changes are made in Xcode by the maintainer), lockfiles, hooks,
 `.swift-format`, `.gitleaks.toml` and its own settings, `--no-verify`, `core.hooksPath`
-changes, force pushes and `gh pr merge`. Hooks: `format-lint.sh` (swift-format after each
-edit), `stop-gate.sh` (lint of changed Swift), `record-review.sh` (for the pre-commit gate).
+changes, force pushes, and merging other than through the merge gate. Hooks: `merge-gate.sh`
+(see Merging), `format-lint.sh` (formats and lints each
+edited file), `stop-gate.sh` (lint of changed Swift), `docs-check.sh` (at a stop, a reminder to
+update the docs when code changed and they didn't).
 
 ## Workflow
 
 - Each piece of work is built on its own branch and lands on `main` through a pull request.
-  `main` is protected: pull requests only, the `Gate` check required, linear history, no
-  force push or deletion. Never merge a pull request; the maintainer does.
+  `main` is protected: pull requests only, the `Gate` check and CodeQL green, every review
+  thread resolved, linear history, no force push or deletion. Claude merges only as in Merging.
 - New behaviour: `superpowers:brainstorming`, then `superpowers:writing-plans`, then
   `superpowers:subagent-driven-development` (the `implementer` agent), test-first throughout.
   Specs and plans go in `notes/specs/` and `notes/plans/` (git-ignored, never committed).
-- Per task: the gate, then `/simplify`, then the gate, then `/code-review high` (fix each
-  finding test-first), then the gate, then commit. The pre-commit hook blocks Claude's commits
-  of code, or of the files third-party code enters through, unless `/simplify` and
-  `/code-review` both ran since the last commit.
+- Commit as often as is useful; each commit passes `mise run gate` (the pre-commit hook lints
+  the staged files).
+- Once per pull request, before opening it: `/simplify`, then `/code-review high`, fixing
+  each finding, then the gate and the docs (see Documentation and writing). Don't rerun them
+  for commits that answer review findings.
 - A milestone ends with `/code-review xhigh` and `/security-review`.
 - Bugs: `superpowers:systematic-debugging`. Say something works only with the gate's output
   in hand (`superpowers:verification-before-completion`).
-- The gate is `mise run gate`; CI runs the same.
+
+## Reviews converge
+
+Reviews exist to catch real defects, and each round costs the maintainer's CodeRabbit allowance
+and time. So:
+
+- **Threat model.** Claude is a cooperative agent. The hooks and settings catch slips, and
+  `main`'s ruleset plus the maintainer's auto-mode rules are the enforcement. A finding that
+  needs deliberate evasion (quoting tricks, globs, substitutions, aliases, interpreters,
+  encoded commands) to get past a hook is out of scope: reply saying so and resolve the thread.
+- **Fix what's real, answer the rest.** Fix a finding that is a defect, test-first. Otherwise
+  reply in one or two sentences with why it doesn't apply, then resolve that thread. Never
+  comment `@coderabbitai approve` or `resolve`.
+- **Two rounds.** After two rounds of fixes for CodeRabbit on one pull request, stop. Write the
+  open findings and your view on each into a pull request comment, and ask the maintainer.
+- **No arms races.** If a fix to one finding produces a new finding of the same kind, the design
+  is wrong for the problem: stop and ask the maintainer rather than patching again.
+
+## Merging
+
+- CodeRabbit reviews every pull request (`.coderabbit.yaml`). After each push, check that it
+  reviewed the head commit; if it didn't (with fewer than 10 stars a review can need a trigger),
+  comment a line holding only `@coderabbitai review`. Reviews share the maintainer's hourly
+  allowance: `@coderabbitai rate limit` shows what's left.
+- Merge with exactly `gh pr merge <number> --squash --match-head-commit <head sha>`. The
+  `merge-gate.sh` hook allows it only when, on that head commit, the Gate succeeded, no check
+  failed, CodeRabbit approved that commit and no review thread is open. Never `--admin`,
+  `--auto`, an alias or the API.
+- **A pull request that changes the guardrails or what the Gate runs** (`.claude/`, `scripts/`,
+  `.github/`, `.coderabbit.yaml`, `.gitleaks*`, `mise.*` and the tool configs and manifests)
+  **is merged by the maintainer**, never by Claude. Pull requests merge only into `main`.
 
 ## Models
 

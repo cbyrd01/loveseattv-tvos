@@ -23,10 +23,12 @@
       "Read(./**/*.p8)",
       "Edit(/**/Package.resolved)",
       "Edit(/mise.lock)",
-      "Edit(/.swift-format)",
+      "Edit(/**/.swift-format)",
       "Edit(/scripts/apple-skills.sha256)",
       "Edit(/**/*.xcodeproj/**)",
       "Edit(/.gitleaks.toml)",
+      "Edit(/**/.shellcheckrc)",
+      "Edit(/**/.swiftlint.yml)",
       "Edit(/.gitleaksignore)",
       "Edit(/.claude/settings.json)",
       "Edit(/.claude/hooks/**)",
@@ -44,9 +46,16 @@
       "Bash(git push -f*)",
       "Bash(git push * -f*)",
       "Bash(git push *+*)",
-      "Bash(gh pr merge*)",
       "Bash(gh api *rulesets*)",
-      "Bash(gh api *protection*)"
+      "Bash(gh api *protection*)",
+      "Bash(*gh pr merge*--admin*)",
+      "Bash(*gh pr merge*--auto*)",
+      "Bash(*gh api*/merge*)",
+      "Bash(*gh api*mergePullRequest*)",
+      "Bash(*gh api*AutoMerge*)",
+      "Bash(*@coderabbitai approve*)",
+      "Bash(*@coderabbitai resolve*)",
+      "Edit(/.coderabbit.yaml)"
     ],
     "ask": [
       "Bash(*swift package add-dependency*)",
@@ -59,12 +68,13 @@
       "Bash(*mise install *)",
       "Bash(*brew install*)",
       "Edit(/mise.toml)",
+      "Edit(/**/.editorconfig)",
       "Edit(/.github/workflows/**)",
       "Edit(/.github/dependabot.yml)",
       "Bash(git push)",
       "Bash(git push *main*)",
       "Bash(git push *HEAD*)",
-            "Bash(git push --delete*)",
+      "Bash(git push --delete*)",
       "Bash(git push * --delete*)",
       "Bash(git push * -d *)",
       "Bash(git push --all*)",
@@ -84,25 +94,6 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-lint.sh"
           }
         ]
-      },
-      {
-        "matcher": "Skill",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-review.sh skill"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-review.sh prompt"
-          }
-        ]
       }
     ],
     "Stop": [
@@ -112,6 +103,22 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-gate.sh",
             "timeout": 300
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/docs-check.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/merge-gate.sh",
+            "onFailure": "block"
           }
         ]
       }

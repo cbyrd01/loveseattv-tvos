@@ -12,6 +12,10 @@ mode keeps what you watch as a couple.
 This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming
 availability data is provided by JustWatch.
 
+## Documentation
+
+See [docs/](docs/README.md).
+
 ## Development
 
 Xcode 27.2. `mise install && mise run setup`, then `mise run gate`. See
