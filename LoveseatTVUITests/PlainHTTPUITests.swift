@@ -1,10 +1,10 @@
 // UI automation has no Swift Testing form, so this target uses XCTest. Nothing else here does.
 import XCTest
 
-/// Task 8: which plain `http://` addresses App Transport Security lets through. The expected
-/// outcome comes from `TEST_RUNNER_EXPECT_HTTP` (`found` or `blocked`) so one run with no ATS key
-/// in Info.plist and one with `NSAllowsLocalNetworking` can each be asserted. Without it, and
-/// without the address variables, these tests skip.
+/// Which plain `http://` addresses (loopback, the LAN IP, a `.local` name) App Transport
+/// Security lets through. The expected outcome comes from `TEST_RUNNER_EXPECT_HTTP` (`found` or
+/// `blocked`) so one run with no ATS key in Info.plist and one with `NSAllowsLocalNetworking`
+/// can each be asserted. Without it, and without the address variables, these tests skip.
 final class PlainHTTPUITests: LoveseatUITestCase {
     private enum Outcome: String {
         case found, blocked
@@ -26,7 +26,7 @@ final class PlainHTTPUITests: LoveseatUITestCase {
         case .blocked:
             waitFor(ScreenText.blockedHTTP, timeout: 30)
         }
-        snap("15 plain http \(name), \(expected.rawValue)")
+        snap("18 plain http \(name), \(expected.rawValue)")
     }
 
     @MainActor

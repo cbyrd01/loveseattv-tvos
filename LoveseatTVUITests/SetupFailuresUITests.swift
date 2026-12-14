@@ -5,40 +5,40 @@ import XCTest
 final class SetupFailuresUITests: LoveseatUITestCase {
     @MainActor
     func testUnreachable() {
-        launchAndSubmit("https://" + TestServer.closedPort)
+        launchAndSubmit(TestServer.closedHTTPSAddress)
         waitFor(ScreenText.couldntConnect)
         waitFor("Can't reach your server")
-        assertFocused(button("Try Again"), "Try Again")
-        XCTAssertTrue(button("Change Address").exists, "Change Address when unreachable")
+        assertFocused(button(ScreenText.tryAgain), "Try Again")
+        XCTAssertTrue(button(ScreenText.changeAddress).exists, "Change Address when unreachable")
         snap("06 failure unreachable")
     }
 
     @MainActor
     func testNotLoveseatTV() {
-        launchAndSubmit("http://" + TestServer.address(.html))
-        waitFor("Check your server")
+        launchAndSubmit(TestServer.address(.html, scheme: "http://"))
+        waitFor(ScreenText.checkYourServer)
         waitFor("Something answered, but it isn")
-        assertFocused(button("Try Again"), "Try Again")
-        XCTAssertTrue(button("Change Address").exists, "Change Address")
+        assertFocused(button(ScreenText.tryAgain), "Try Again")
+        XCTAssertTrue(button(ScreenText.changeAddress).exists, "Change Address")
         snap("07 failure not loveseattv")
     }
 
     @MainActor
     func testUnavailable() {
-        launchAndSubmit("http://" + TestServer.address(.unavailable))
-        waitFor("Check your server")
+        launchAndSubmit(TestServer.address(.unavailable, scheme: "http://"))
+        waitFor(ScreenText.checkYourServer)
         waitFor("Your server (version 0.1.0) is on but not ready")
-        assertFocused(button("Try Again"), "Try Again")
+        assertFocused(button(ScreenText.tryAgain), "Try Again")
         snap("08 failure unavailable")
     }
 
     @MainActor
     func testIncompatible() {
-        launchAndSubmit("http://" + TestServer.address(.incompatible))
-        waitFor("Check your server")
+        launchAndSubmit(TestServer.address(.incompatible, scheme: "http://"))
+        waitFor(ScreenText.checkYourServer)
         waitFor("Your server is version 9.0.0")
-        assertFocused(button("Try Again"), "Try Again")
-        XCTAssertTrue(button("Change Address").exists, "Change Address")
+        assertFocused(button(ScreenText.tryAgain), "Try Again")
+        XCTAssertTrue(button(ScreenText.changeAddress).exists, "Change Address")
         snap("09 failure incompatible")
     }
 }

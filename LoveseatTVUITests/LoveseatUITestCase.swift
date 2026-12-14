@@ -15,9 +15,14 @@ class LoveseatUITestCase: XCTestCase {
         savedAppearance = current
     }
 
+    /// Puts the appearance back and, for a failed test, attaches the accessibility tree, for
+    /// working out why a lookup failed.
+    @MainActor
     override func tearDown() async throws {
-        let saved = savedAppearance
-        await MainActor.run { XCUIDevice.shared.appearance = saved }
+        if (testRun?.failureCount ?? 0) > 0 {
+            attach(XCTAttachment(string: app.debugDescription), named: "accessibility tree")
+        }
+        XCUIDevice.shared.appearance = savedAppearance
     }
 }
 
@@ -37,7 +42,11 @@ extension LoveseatUITestCase {
 
     @MainActor
     func snap(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attach(XCTAttachment(screenshot: app.screenshot()), named: name)
+    }
+
+    /// Keeps `attachment` in the result bundle under `name`.
+    func attach(_ attachment: XCTAttachment, named name: String) {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
@@ -55,13 +64,15 @@ extension LoveseatUITestCase {
         press(.select)
     }
 
-    /// Types an address on the address step and submits it with Continue.
+    /// Types an address on the address step and submits it with Continue. The field keeps what
+    /// was typed before, so `replacing` is that text, deleted first.
     @MainActor
-    func submit(_ address: String) {
+    func submit(_ address: String, replacing previous: String = "") {
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "address field")
         select()
-        app.typeText(address + "\n")
+        let erase = String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count)
+        app.typeText(erase + address + "\n")
     }
 
     // MARK: Waiting and focus

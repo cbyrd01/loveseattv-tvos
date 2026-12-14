@@ -9,12 +9,33 @@ extension LoveseatUITestCase {
         app.buttons[title]
     }
 
+    /// The Settings sidebar row with exactly this title.
+    @MainActor
+    func settingsRow(_ title: String) -> XCUIElement {
+        app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    /// Presses right `count` times.
+    @MainActor
+    func pressRight(_ count: Int) {
+        for _ in 0..<count { press(.right) }
+    }
+
     /// Types an address, taking the check's result as the test's starting point.
     @MainActor
     func launchAndSubmit(_ address: String, _ arguments: [String] = []) {
         launch(arguments)
-        waitFor("Find your server")
+        waitFor(ScreenText.findYourServer)
         submit(address)
+    }
+
+    /// From the plain-HTTP offer: Use HTTP, then the "Found it" screen.
+    @MainActor
+    func acceptHTTPOffer() {
+        waitFor(ScreenText.useHTTPQuestion)
+        press(.down)
+        select()
+        waitFor(ScreenText.foundIt)
     }
 
     /// Setup to the "Found it" screen through the plain-HTTP offer: a scheme-less loopback
@@ -22,25 +43,34 @@ extension LoveseatUITestCase {
     @MainActor
     func reachFound(_ arguments: [String] = []) {
         launchAndSubmit(TestServer.address(.ok), arguments)
-        waitFor("Use HTTP?")
-        press(.down)
+        acceptHTTPOffer()
+    }
+
+    /// From the "Found it" screen: Continue, then the tab bar.
+    @MainActor
+    func continueToTabs() {
         select()
-        waitFor("Found it")
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "tab bar")
     }
 
     /// Setup to the tab bar: found, then Continue.
     @MainActor
     func reachTabs(_ arguments: [String] = []) {
         reachFound(arguments)
-        select()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "tab bar")
+        continueToTabs()
+    }
+
+    /// Moves along the tab bar from Tonight to the Settings gear.
+    @MainActor
+    func openSettings() {
+        pressRight(6)
     }
 
     /// From the tab bar's Settings tab, moves into the sidebar: down lands in the sidebar or
     /// in the detail pane, depending on the layout, and left leads from the pane to the sidebar.
     @MainActor
     func enterSettingsSidebar() {
-        let server = app.cells.matching(NSPredicate(format: "label == %@", "Server")).firstMatch
+        let server = settingsRow("Server")
         // The tab's content loads once focus has rested on the gear; down before then does nothing.
         XCTAssertTrue(server.waitForExistence(timeout: 10), "Settings content")
         press(.down)
@@ -51,18 +81,9 @@ extension LoveseatUITestCase {
     /// selects it.
     @MainActor
     func chooseSettingsRow(_ title: String) {
-        let row = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        let row = settingsRow(title)
         for _ in 0..<8 where !row.hasFocus { press(.down) }
         assertFocused(row, "\(title) row")
         select()
-    }
-
-    /// Attaches the accessibility tree, for working out why a lookup failed.
-    @MainActor
-    func attachTree(_ name: String) {
-        let attachment = XCTAttachment(string: app.debugDescription)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }

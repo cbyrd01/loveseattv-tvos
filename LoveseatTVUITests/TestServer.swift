@@ -33,4 +33,7 @@ enum TestServer {
 
     /// A loopback port with nothing listening on it.
     static let closedPort = "127.0.0.1:1"
+
+    /// The `https://` address of the closed port: unreachable, with no plain-HTTP offer.
+    static let closedHTTPSAddress = "https://\(closedPort)"
 }

@@ -3,12 +3,6 @@ import XCTest
 
 /// The app after setup: the tab bar, Settings with its panes, and search.
 final class ShellUITests: LoveseatUITestCase {
-    /// Moves along the tab bar from Tonight to the Settings gear.
-    @MainActor
-    private func openSettings() {
-        for _ in 0..<6 { press(.right) }
-    }
-
     @MainActor
     func testTabs() {
         reachTabs()
@@ -24,13 +18,13 @@ final class ShellUITests: LoveseatUITestCase {
         snap("11 settings tab")
         press(.down)
         waitFor("Server")
-        snap("r5 12 settings server pane, focus in the pane")
+        snap("12 settings server pane, focus in the pane")
         press(.menu)
-        snap("12c settings after Menu from the pane")
+        snap("13 settings after Menu from the pane")
         enterSettingsSidebar()
         chooseSettingsRow("About")
         waitFor("This product uses the TMDB API")
-        snap("r5 13 settings about pane")
+        snap("14 settings about pane")
     }
 
     /// Focus chooses the pane, so leaving a Server row sideways must land on the chosen row,
@@ -43,19 +37,18 @@ final class ShellUITests: LoveseatUITestCase {
         press(.down)
         press(.down)
         press(.down)
-        snap("r5 focus on the third Server row")
+        snap("15 focus on the third Server row")
         press(.left)
-        let server = app.cells.matching(NSPredicate(format: "label == %@", "Server")).firstMatch
-        assertFocused(server, "Server row")
+        assertFocused(settingsRow("Server"), "Server row")
         waitFor("Address")
-        snap("r5 left from the third Server row")
+        snap("16 left from the third Server row")
     }
 
     @MainActor
     func testSearch() {
         reachTabs()
-        for _ in 0..<5 { press(.right) }
+        pressRight(5)
         waitFor("Search for movies and shows")
-        snap("14 search")
+        snap("17 search")
     }
 }

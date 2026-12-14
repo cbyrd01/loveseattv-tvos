@@ -8,6 +8,11 @@ enum ScreenText {
     static let couldntConnect = "Couldn't connect"
     static let checkYourServer = "Check your server"
     static let foundIt = "Found it"
+    static let useHTTPQuestion = "Use HTTP?"
+    static let tryAgain = "Try Again"
+    static let changeAddress = "Change Address"
+    static let cancel = "Cancel"
+    static let continueButton = "Continue"
     /// Shown when the system blocks a plain `http://` address.
     static let blockedHTTP = "This Apple TV won't use that address without encryption."
 }
