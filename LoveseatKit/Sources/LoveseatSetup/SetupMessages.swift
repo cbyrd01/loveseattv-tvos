@@ -130,7 +130,7 @@ public enum SetupMessages {
                 "This Apple TV won't use that address without encryption. Try its https:// address.",
                 bundle: #bundle, comment: "Setup error: the system blocked a plain http:// address.")
         case .hostNotFound:
-            return isTailscale(address)
+            return address.isTailscale
                 ? LocalizedStringResource(
                     "Couldn't find that Tailscale name. Check that Tailscale is connected on this Apple TV and that the address is right.",
                     bundle: #bundle,
@@ -149,7 +149,7 @@ public enum SetupMessages {
                 bundle: #bundle,
                 comment: "Setup error: the https:// server's certificate was rejected.")
         case .timedOut, .cannotConnect, .secureConnectionFailed, .other:
-            return isTailscale(address)
+            return address.isTailscale
                 ? LocalizedStringResource(
                     "Can't reach your server. Check that it's on, then try again. Check that Tailscale is connected on this Apple TV.",
                     bundle: #bundle, comment: "Setup error for a Tailscale (.ts.net) address.")
@@ -158,8 +158,6 @@ public enum SetupMessages {
                     bundle: #bundle, comment: "Setup error: nothing answered.")
         }
     }
-
-    private static func isTailscale(_ address: ServerAddress) -> Bool { address.isTailscale }
 
     /// A server's version trimmed for the screen.
     public static func displayVersion(_ version: String) -> String {

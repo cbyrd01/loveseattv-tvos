@@ -141,22 +141,19 @@ struct SetupMessagesTests {
         return false
     }
 
-    @Test func hostNotFound() throws {
-        let failure = SetupFailure.check(try address("https://nas.local"), .unreachable(.hostNotFound))
-        #expect(
-            text(SetupMessages.text(for: failure))
-                == "Couldn't find a server by that name. Check that it's on and that the address is right, then try again."
-        )
-        #expect(inPackageBundle(SetupMessages.text(for: failure)))
-    }
-
-    @Test func hostNotFoundOnTailscaleMentionsTailscale() throws {
-        let failure = SetupFailure.check(
-            try address("https://box.tail1234.ts.net"), .unreachable(.hostNotFound))
-        #expect(
-            text(SetupMessages.text(for: failure))
-                == "Couldn't find that Tailscale name. Check that Tailscale is connected on this Apple TV and that the address is right."
-        )
+    @Test(arguments: [
+        (
+            "https://nas.local",
+            "Couldn't find a server by that name. Check that it's on and that the address is right, then try again."
+        ),
+        (
+            "https://box.tail1234.ts.net",
+            "Couldn't find that Tailscale name. Check that Tailscale is connected on this Apple TV and that the address is right."
+        ),
+    ])
+    func hostNotFound(at typed: String, says expected: String) throws {
+        let failure = SetupFailure.check(try address(typed), .unreachable(.hostNotFound))
+        #expect(text(SetupMessages.text(for: failure)) == expected)
         #expect(inPackageBundle(SetupMessages.text(for: failure)))
     }
 
