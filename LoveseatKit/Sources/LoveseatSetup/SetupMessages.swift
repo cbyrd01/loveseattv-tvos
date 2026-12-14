@@ -38,12 +38,11 @@ public enum SetupMessages {
     }
 
     /// Whether Change Address belongs beside Try Again: the address or the server is what to fix.
+    /// A mistyped address is unreachable too, so every unreachable result qualifies.
     public static func offersChangeAddress(for failure: SetupFailure) -> Bool {
         switch failure {
         case .address: true
-        case .check(_, .notLoveseatServer), .check(_, .incompatible),
-            .check(_, .unreachable(.certificateRejected)),
-            .check(_, .unreachable(.insecureConnectionBlocked)):
+        case .check(_, .notLoveseatServer), .check(_, .incompatible), .check(_, .unreachable):
             true
         case .check: false
         }

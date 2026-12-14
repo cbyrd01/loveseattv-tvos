@@ -132,7 +132,8 @@ struct SetupMessagesTests {
         #expect(offered(.unreachable(.certificateRejected)))
         #expect(offered(.unreachable(.insecureConnectionBlocked)))
         #expect(SetupMessages.offersChangeAddress(for: .address(.invalid)))
-        #expect(!offered(.unreachable(.timedOut)))
+        #expect(offered(.unreachable(.timedOut)))
+        #expect(offered(.unreachable(.cannotConnect)))
         #expect(!offered(.unavailable(health("0.1.0", status: "unavailable"))))
     }
 
