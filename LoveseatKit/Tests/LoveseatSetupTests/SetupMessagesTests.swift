@@ -22,6 +22,10 @@ struct SetupMessagesTests {
         (.unsupportedScheme, "Use an address that starts with https:// or http://."),
         (.credentialsNotAllowed, "Leave the username and password out of the address."),
         (.invalid, "That doesn't look like a server address. Check it, then try again."),
+        (
+            .malformedScheme,
+            "Check the start of the address. It should begin with http:// or https://, or leave that part out."
+        ),
     ])
     func addressErrors(error: AddressError, expected: String) {
         #expect(text(SetupMessages.text(for: .address(error))) == expected)
@@ -137,13 +141,24 @@ struct SetupMessagesTests {
         return false
     }
 
+    @Test func hostNotFound() throws {
+        let failure = SetupFailure.check(try address("https://nas.local"), .unreachable(.hostNotFound))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "No server by that name was found on your network. Check the address, then try again.")
+        #expect(inPackageBundle(SetupMessages.text(for: failure)))
+    }
+
     @Test func everyMessageResolvesInThePackageBundle() throws {
         let nas = try address("https://nas.local")
         #expect(inPackageBundle(SetupMessages.notEncrypted))
         #expect(inPackageBundle(SetupMessages.title(for: .address(.empty))))
         #expect(inPackageBundle(SetupMessages.title(for: .check(nas, .notLoveseatServer))))
         #expect(inPackageBundle(SetupMessages.title(for: .check(nas, .unreachable(.timedOut)))))
-        for error in [AddressError.empty, .unsupportedScheme, .credentialsNotAllowed, .invalid] {
+        let errors: [AddressError] = [
+            .empty, .unsupportedScheme, .credentialsNotAllowed, .invalid, .malformedScheme,
+        ]
+        for error in errors {
             #expect(inPackageBundle(SetupMessages.text(for: .address(error))))
         }
     }
@@ -155,6 +170,7 @@ struct SetupMessagesTests {
         }
         #expect(title(.unreachable(.timedOut)) == "Couldn't connect")
         #expect(title(.unreachable(.insecureConnectionBlocked)) == "Couldn't connect")
+        #expect(title(.unreachable(.hostNotFound)) == "Couldn't connect")
         #expect(title(.unreachable(.certificateRejected)) == "Check your server")
         #expect(title(.notLoveseatServer) == "Check your server")
         #expect(title(.unavailable(health("0.1.0", status: "unavailable"))) == "Check your server")
@@ -174,6 +190,7 @@ struct SetupMessagesTests {
         #expect(SetupMessages.offersChangeAddress(for: .address(.invalid)))
         #expect(offered(.unreachable(.timedOut)))
         #expect(offered(.unreachable(.cannotConnect)))
+        #expect(offered(.unreachable(.hostNotFound)))
         #expect(!offered(.unavailable(health("0.1.0", status: "unavailable"))))
     }
 
@@ -181,6 +198,7 @@ struct SetupMessagesTests {
         let nas = try address("http://nas.local")
         #expect(
             SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.insecureConnectionBlocked))))
+        #expect(SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.hostNotFound))))
         #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.certificateRejected))))
         #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.timedOut))))
         #expect(!SetupMessages.prefersChangeAddress(for: .address(.invalid)))

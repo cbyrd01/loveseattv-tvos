@@ -53,10 +53,13 @@ public enum SetupMessages {
     }
 
     /// Whether Change Address takes the initial focus: Try Again can't succeed when the system
-    /// blocks the address itself.
+    /// blocks the address or no host has that name.
     public static func prefersChangeAddress(for failure: SetupFailure) -> Bool {
-        if case .check(_, .unreachable(.insecureConnectionBlocked)) = failure { return true }
-        return false
+        switch failure {
+        case .check(_, .unreachable(.insecureConnectionBlocked)), .check(_, .unreachable(.hostNotFound)):
+            true
+        case .address, .check: false
+        }
     }
 
     public static func text(for failure: SetupFailure) -> LocalizedStringResource {
@@ -80,6 +83,11 @@ public enum SetupMessages {
             LocalizedStringResource(
                 "Leave the username and password out of the address.", bundle: #bundle,
                 comment: "Setup error: the address had user:password@ in it.")
+        case .malformedScheme:
+            LocalizedStringResource(
+                "Check the start of the address. It should begin with http:// or https://, or leave that part out.",
+                bundle: #bundle,
+                comment: "Setup error: the address began with http or https but not followed by ://.")
         case .invalid:
             LocalizedStringResource(
                 "That doesn't look like a server address. Check it, then try again.",
@@ -124,6 +132,10 @@ public enum SetupMessages {
             return LocalizedStringResource(
                 "This Apple TV won't use that address without encryption. Try its https:// address.",
                 bundle: #bundle, comment: "Setup error: the system blocked a plain http:// address.")
+        case .hostNotFound:
+            return LocalizedStringResource(
+                "No server by that name was found on your network. Check the address, then try again.",
+                bundle: #bundle, comment: "Setup error: DNS found no host with the typed name.")
         case .gatewayError:
             return LocalizedStringResource(
                 "Your address answered, but your server behind it didn't. Check that it's on, then try again.",

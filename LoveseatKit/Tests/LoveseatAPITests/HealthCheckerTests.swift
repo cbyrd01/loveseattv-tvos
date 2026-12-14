@@ -95,7 +95,8 @@ struct HealthCheckerTests {
 
     @Test(arguments: [
         (URLError.Code.timedOut, Unreachable.timedOut),
-        (.cannotFindHost, .cannotConnect),
+        (.cannotFindHost, .hostNotFound),
+        (.dnsLookupFailed, .hostNotFound),
         (.cannotConnectToHost, .cannotConnect),
         (.notConnectedToInternet, .cannotConnect),
         (.serverCertificateUntrusted, .certificateRejected),

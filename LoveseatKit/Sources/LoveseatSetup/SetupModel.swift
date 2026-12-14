@@ -112,7 +112,8 @@ public final class SetupModel {
     private static func offersInsecure(after reason: Unreachable, at address: ServerAddress) -> Bool {
         switch reason {
         case .cannotConnect, .timedOut, .secureConnectionFailed: !address.isTailscale
-        case .certificateRejected, .insecureConnectionBlocked, .gatewayError, .other: false
+        case .certificateRejected, .insecureConnectionBlocked, .hostNotFound, .gatewayError, .other:
+            false
         }
     }
 

@@ -103,6 +103,15 @@ struct SetupModelTests {
         #expect(await checker.calls == [both[0].url])
     }
 
+    @Test("A host DNS can't find makes no HTTP offer and the checker runs once")
+    func hostNotFoundDoesNotOfferHTTP() async throws {
+        let both = try AddressParser.candidates(from: "nas.local")
+        await checker.script(both[0].url, .unreachable(.hostNotFound))
+        await model.submit("nas.local")
+        #expect(model.state == .failed(.check(both[0], .unreachable(.hostNotFound))))
+        #expect(await checker.calls == [both[0].url])
+    }
+
     @Test("A .ts.net host never gets an HTTP offer, because ATS blocks it")
     func tailscaleHostDoesNotOfferHTTP() async throws {
         let both = try AddressParser.candidates(from: "box.tail1234.ts.net")

@@ -44,6 +44,8 @@ Leave the username and password out of the address.
 | Use an address that starts with https:// or http://. | The address used another scheme, such as `ftp://`. | Use `https://` or `http://`, or no scheme. |
 | Leave the username and password out of the address. | The address had `user:password@` in it. | Remove it. |
 | That doesn't look like a server address. | The text isn't a host, or has a bad port. | Check it, then try again. |
+| Check the start of the address. It should begin with http:// or https://, or leave that part out. | The address began with `http` or `https` but not `://`, such as `http//nas.local`. | Fix the start, or leave the scheme out. |
+| No server by that name was found on your network. | DNS found no host with that name. A typo is the usual cause. | Check the address, then try again. The app doesn't offer HTTP, because it would fail the same way. |
 | Can't reach your server. | Nothing answered in 10 seconds, the server refused the connection, or a secure connection couldn't be set up. | Check that the server is on and on the same network. For a `.ts.net` address, check that Tailscale is connected on this Apple TV. |
 | This Apple TV won't use that address without encryption. | tvOS blocked a plain `http://` address. | Use the server's `https://` address. |
 | Your server's certificate isn't trusted by this Apple TV. | The HTTPS certificate is self-signed, expired, from an unknown authority or not yet valid. | Fix the certificate, or enter the `http://` address to connect without encryption. |
@@ -58,5 +60,5 @@ the server is what needs fixing: a wrong service, a version mismatch, a certific
 
 If HTTPS can't connect, times out or fails to set up a secure connection, and the address had no
 scheme, the app asks "Use HTTP?" and waits for your answer. It never switches to HTTP by itself.
-It doesn't offer HTTP after a certificate problem, a gateway error or an unclassified error, or
+It doesn't offer HTTP after a host-not-found result, a certificate problem, a gateway error or an unclassified error, or
 for a `.ts.net` address (tvOS blocks plain HTTP to it).

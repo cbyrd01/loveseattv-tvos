@@ -12,6 +12,8 @@ public struct ServerAddress: Sendable, Equatable {
 
 public enum AddressError: Error, Sendable, Equatable {
     case empty, unsupportedScheme, credentialsNotAllowed, invalid
+    /// `http` or `https` followed by `:` or `/` without `://`, such as `http//host`.
+    case malformedScheme
 }
 
 public enum AddressParser {
@@ -30,6 +32,7 @@ public enum AddressParser {
             schemes = [scheme]
             rest = String(text[range.upperBound...])
         } else {
+            guard !hasMalformedScheme(text) else { throw .malformedScheme }
             schemes = ["https", "http"]
             rest = text
         }
@@ -38,6 +41,18 @@ public enum AddressParser {
             result.append(try address(scheme: scheme, rest: rest))
         }
         return result
+    }
+
+    /// Whether the text starts with `http` or `https` and then `:` or `/`, a scheme with its
+    /// `://` mistyped. A host like `httpbin.local` or `https-nas:8080` doesn't match.
+    private static func hasMalformedScheme(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return ["https", "http"].contains { scheme in
+            guard lower.hasPrefix(scheme), let next = lower.dropFirst(scheme.count).first else {
+                return false
+            }
+            return next == ":" || next == "/"
+        }
     }
 
     private static func address(scheme: String, rest: String) throws(AddressError) -> ServerAddress {
