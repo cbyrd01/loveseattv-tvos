@@ -29,7 +29,7 @@ exception that needs a reason.
 
 ## Colour
 
-Every colour is a named asset in `design/Colors.xcassets` with four values: light, dark, and an
+Every colour is a named asset in `LoveseatTV/Assets.xcassets` with four values: light, dark, and an
 Increase Contrast version of each. Apple asks for light, dark and increased-contrast variants
 of every custom colour, even in an app that leans one way, so Liquid Glass can adapt. The
 colorsets are the source of truth; the hex values below are for reading. In Phase 3 these

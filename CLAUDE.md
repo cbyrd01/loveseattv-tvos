@@ -11,7 +11,7 @@ It shows what's on, what's next and where to watch it, from the self-hosted
 the tvOS user (User Management entitlement), and a **Together** toggle in the top bar records
 what a couple watches as one.
 
-**Status:** tooling only (Phase 2); the Xcode project comes in Phase 3.
+**Status:** Phase 3 in progress: the Xcode project and an empty app exist; the screens come next.
 
 ## Commands
 
@@ -20,6 +20,8 @@ what a couple watches as one.
 - `mise run gate`: swift-format (strict) and SwiftLint, ShellCheck and shfmt, zizmor, the hook
   tests, and gitleaks over the whole history.
 - Building needs only Xcode 27.2.
+- Build the app: `xcodebuild build -project LoveseatTV.xcodeproj -scheme LoveseatTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -quiet`
+- Test the package: `xcodebuild test -workspace LoveseatKit -scheme LoveseatKit -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -quiet`
 
 ## Engineering rules
 

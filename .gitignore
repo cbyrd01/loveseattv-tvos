@@ -25,3 +25,6 @@ notes/
 !.env.example
 
 .DS_Store
+
+# Signing team, per machine
+Config/Local.xcconfig

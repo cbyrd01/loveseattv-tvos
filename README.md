@@ -26,6 +26,10 @@ xcodebuild test -workspace LoveseatKit -scheme LoveseatKit \
     -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)'
 ```
 
+The app is `LoveseatTV.xcodeproj` (targets `LoveseatTV` and `LoveseatTVTopShelf`). It needs the
+tvOS 27 simulator runtime that ships with Xcode 27.2. Build settings live in `Config/*.xcconfig`;
+put your signing team in `Config/Local.xcconfig` (git-ignored) as `DEVELOPMENT_TEAM = <team id>`.
+
 See
 [CLAUDE.md](CLAUDE.md) for the rules, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
