@@ -5,7 +5,6 @@ import SwiftUI
 /// height at every text size.
 struct AboutView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric private var scaledMarkHeight = 96.0
 
     private var markHeight: Double { min(scaledMarkHeight, 128) }
@@ -25,27 +24,27 @@ struct AboutView: View {
                     Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
                     Text("Streaming availability data is provided by JustWatch.")
                 }
-                .padding(dynamicTypeSize.isAccessibilitySize ? 24 : 0)
-                .contentShape(.hoverEffect, .rect(cornerRadius: 24))
-                .accessibilityElement(children: .combine)
-                .hoverEffect(.highlight, isEnabled: dynamicTypeSize.isAccessibilitySize)
-                .focusable(dynamicTypeSize.isAccessibilitySize)
+                .scrollableTextFocus()
             }
             .font(.body)
             .foregroundStyle(Color(.textPrimary))
             .padding(40)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.surface), in: .rect(cornerRadius: 24))
+            .background(Color(.surface), in: .rect(cornerRadius: Metrics.cardRadius))
             .overlay {
+                // The outline exists in light appearance only (docs/design-language.md): a
+                // missing shape, not a colour, so it can't live in the colorset.
                 if colorScheme == .light {
-                    RoundedRectangle(cornerRadius: 24).stroke(Color(.separator), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Metrics.cardRadius)
+                        .stroke(Color(.separator), lineWidth: 1)
                 }
             }
         }
     }
 
     /// In light appearance TMDB's gradient logo is under 2:1 on white, so it sits on TMDB's
-    /// primary dark blue.
+    /// primary dark blue. The plate and its padding exist in light only, so this keeps the
+    /// appearance check rather than a colour pair.
     private var tmdbLogo: some View {
         Image(.tmdbLogo)
             .resizable()
@@ -54,7 +53,7 @@ struct AboutView: View {
             .padding(colorScheme == .light ? 16 : 0)
             .background {
                 if colorScheme == .light {
-                    RoundedRectangle(cornerRadius: 16).fill(Color(.tmdbPlate))
+                    RoundedRectangle(cornerRadius: Metrics.plateRadius).fill(Color(.tmdbPlate))
                 }
             }
             .accessibilityLabel("The Movie Database (TMDB)")

@@ -29,10 +29,7 @@ struct SettingsView: View {
             // Drawn here, not with .navigationTitle, so it takes TextPrimary (the system's
             // title colour is under 3:1 on our grounds).
             Text("Settings")
-                .font(.title)
-                .fontDesign(.rounded)
-                .bold()
-                .foregroundStyle(Color(.textPrimary))
+                .screenTitle()
                 .accessibilityAddTraits(.isHeader)
             GeometryReader { proxy in
                 HStack(alignment: .top, spacing: 40) {
@@ -112,20 +109,17 @@ private struct ServerSettingsView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
             .frame(maxWidth: 900, alignment: .leading)
-            .contentShape(.rect(cornerRadius: 24))
-            .contentShape(.hoverEffect, .rect(cornerRadius: 24))
-            .hoverEffect(.lift)
-            .focusable()
+            .contentShape(.rect(cornerRadius: Metrics.cardRadius))
+            .contentShape(.hoverEffect, .rect(cornerRadius: Metrics.cardRadius))
+            .liftOnFocus()
     }
 }
 
 private struct ProfileSettingsView: View {
     var body: some View {
         Text("Profiles come with Together. Nothing to set here yet.")
-            .font(.body)
-            .foregroundStyle(Color(.textSecondary))
-            .hoverEffect(.lift)
-            .focusable()
+            .secondaryBody()
+            .liftOnFocus()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

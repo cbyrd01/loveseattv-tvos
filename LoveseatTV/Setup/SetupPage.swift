@@ -7,26 +7,15 @@ struct SetupPage<Controls: View>: View {
     let title: LocalizedStringResource
     let detail: LocalizedStringResource
     @ViewBuilder let controls: Controls
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(title)
-                        .font(.title)
-                        .fontDesign(.rounded)
-                        .bold()
-                        .foregroundStyle(Color(.textPrimary))
-                    Text(detail)
-                        .font(.body)
-                        .foregroundStyle(Color(.textSecondary))
+                    Text(title).screenTitle()
+                    Text(detail).secondaryBody()
                 }
-                .padding(dynamicTypeSize.isAccessibilitySize ? 24 : 0)
-                .contentShape(.hoverEffect, .rect(cornerRadius: 24))
-                .accessibilityElement(children: .combine)
-                .hoverEffect(.highlight, isEnabled: dynamicTypeSize.isAccessibilitySize)
-                .focusable(dynamicTypeSize.isAccessibilitySize)
+                .scrollableTextFocus()
                 controls
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -7,14 +7,8 @@ struct PlaceholderView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text(title)
-                .font(.title)
-                .fontDesign(.rounded)
-                .bold()
-                .foregroundStyle(Color(.textPrimary))
-            Text(line)
-                .font(.body)
-                .foregroundStyle(Color(.textSecondary))
+            Text(title).screenTitle()
+            Text(line).secondaryBody()
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

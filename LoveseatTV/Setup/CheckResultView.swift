@@ -18,6 +18,11 @@ struct CheckResultView: View {
     let edit: () -> Void
     let confirm: (ServerAddress) -> Void
     @FocusState private var focused: Bool
+    @FocusState private var failureFocus: FailureFocus?
+
+    private enum FailureFocus {
+        case tryAgain, changeAddress
+    }
 
     var body: some View {
         switch result {
@@ -30,9 +35,7 @@ struct CheckResultView: View {
         case .found(let address, let health):
             SetupPage(title: "Found it", detail: SetupMessages.found(version: health.version)) {
                 if !address.isEncrypted {
-                    Text(SetupMessages.notEncrypted)
-                        .font(.body)
-                        .foregroundStyle(Color(.textSecondary))
+                    Text(SetupMessages.notEncrypted).secondaryBody()
                 }
                 Button("Continue") { confirm(address) }.focused($focused)
             }
@@ -41,13 +44,15 @@ struct CheckResultView: View {
             SetupPage(
                 title: SetupMessages.title(for: failure), detail: SetupMessages.text(for: failure)
             ) {
-                let changeFirst = SetupMessages.prefersChangeAddress(for: failure)
-                Button("Try Again", action: retry).focused($focused, equals: !changeFirst)
+                Button("Try Again", action: retry).focused($failureFocus, equals: .tryAgain)
                 if SetupMessages.offersChangeAddress(for: failure) {
-                    Button("Change Address", action: edit).focused($focused, equals: changeFirst)
+                    Button("Change Address", action: edit)
+                        .focused($failureFocus, equals: .changeAddress)
                 }
             }
-            .defaultFocus($focused, true)
+            .defaultFocus(
+                $failureFocus,
+                SetupMessages.prefersChangeAddress(for: failure) ? .changeAddress : .tryAgain)
         }
     }
 }

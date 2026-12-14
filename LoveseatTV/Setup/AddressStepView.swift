@@ -7,6 +7,9 @@ struct AddressStepView: View {
     let onContinue: () -> Void
     @FocusState private var fieldFocused: Bool
 
+    private static let fieldTitle: LocalizedStringResource = "Server address"
+    private static let sampleAddress: LocalizedStringResource = "nas.local:8080"
+
     var body: some View {
         SetupPage(
             title: "Find your server",
@@ -14,29 +17,23 @@ struct AddressStepView: View {
         ) {
             field
             if let message {
-                Text(message)
-                    .font(.body)
-                    .foregroundStyle(Color(.textSecondary))
+                Text(message).secondaryBody()
             }
             Button("Continue", action: onContinue)
         }
         .defaultFocus($fieldFocused, true)
     }
 
-    @ViewBuilder private var field: some View {
-        let field = TextField("Server address", text: $address, prompt: Text("nas.local:8080"))
+    private var field: some View {
+        TextField(text: $address, prompt: Text(Self.sampleAddress)) { Text(Self.fieldTitle) }
             .textContentType(.URL)
             .keyboardType(.URL)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .onSubmit(onContinue)
             .focused($fieldFocused)
-            .accessibilityLabel(Text("Server address"))
-        if let message {
-            field.accessibilityHint(Text(message))
-        } else {
-            field
-        }
+            .accessibilityLabel(Text(Self.fieldTitle))
+            .accessibilityHint(message.map { Text($0) } ?? Text(verbatim: ""))
     }
 }
 
