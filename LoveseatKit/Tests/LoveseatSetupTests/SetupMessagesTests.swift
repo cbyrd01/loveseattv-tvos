@@ -1,0 +1,103 @@
+import Foundation
+import Testing
+
+@testable import LoveseatAPI
+@testable import LoveseatSetup
+
+struct SetupMessagesTests {
+    private func text(_ resource: LocalizedStringResource) -> String {
+        String(localized: resource)
+    }
+
+    private func address(_ text: String) throws -> ServerAddress {
+        try #require(AddressParser.candidates(from: text).first)
+    }
+
+    private func health(_ version: String, status: String = "ok") -> Health {
+        Health(status: status, name: "loveseattv-server", version: version)
+    }
+
+    @Test(arguments: [
+        (AddressError.empty, "Enter your server's address."),
+        (.unsupportedScheme, "Use an address that starts with https:// or http://."),
+        (.credentialsNotAllowed, "Leave the username and password out of the address."),
+        (.invalid, "That doesn't look like a server address. Check it, then try again."),
+    ])
+    func addressErrors(error: AddressError, expected: String) {
+        #expect(text(SetupMessages.text(for: .address(error))) == expected)
+    }
+
+    @Test(arguments: [Unreachable.timedOut, .cannotConnect, .secureConnectionFailed, .other])
+    func generalUnreachable(reason: Unreachable) throws {
+        let failure = SetupFailure.check(try address("https://nas.local"), .unreachable(reason))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Can't reach your server. Check that it's on, then try again.")
+    }
+
+    @Test func tailscaleHostGetsTheTailscaleHint() throws {
+        let failure = SetupFailure.check(
+            try address("https://box.tail1234.ts.net"), .unreachable(.cannotConnect))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Can't reach your server. Check that it's on, then try again. "
+                + "Check that Tailscale is connected on this Apple TV.")
+    }
+
+    @Test func hostThatMerelyEndsInTsNetTextGetsNoHint() throws {
+        let failure = SetupFailure.check(
+            try address("https://warts.net"), .unreachable(.cannotConnect))
+        #expect(!text(SetupMessages.text(for: failure)).contains("Tailscale"))
+    }
+
+    @Test func insecureConnectionBlocked() throws {
+        let failure = SetupFailure.check(
+            try address("http://nas.local"), .unreachable(.insecureConnectionBlocked))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "This Apple TV won't use that address without encryption. Try its https:// address.")
+    }
+
+    @Test func certificateRejected() throws {
+        let failure = SetupFailure.check(
+            try address("https://nas.local"), .unreachable(.certificateRejected))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Your server's certificate isn't trusted by this Apple TV. Fix the certificate, "
+                + "or enter its http:// address to connect without encryption.")
+    }
+
+    @Test func notLoveseatServer() throws {
+        let failure = SetupFailure.check(try address("https://nas.local"), .notLoveseatServer)
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Something answered, but it isn't a LoveseatTV server. Check the address.")
+    }
+
+    @Test func unavailableNamesTheVersion() throws {
+        let failure = SetupFailure.check(
+            try address("https://nas.local"), .unavailable(health("0.1.2", status: "unavailable")))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Your server (version 0.1.2) is on but not ready. Check its logs, then try again.")
+    }
+
+    @Test func incompatibleNamesBothVersions() throws {
+        let failure = SetupFailure.check(
+            try address("https://nas.local"), .incompatible(health("0.2.0")))
+        #expect(
+            text(SetupMessages.text(for: failure))
+                == "Your server is version 0.2.0; this app needs 0.1. Update one of them to match.")
+    }
+
+    @Test func foundNamesTheVersion() {
+        #expect(text(SetupMessages.found(version: "0.1.0")) == "Found your server, version 0.1.0.")
+    }
+
+    @Test func aServerCannotFloodTheScreenWithItsVersion() throws {
+        let long = String(repeating: "9", count: 500)
+        let failure = SetupFailure.check(
+            try address("https://nas.local"), .incompatible(health(long)))
+        #expect(text(SetupMessages.text(for: failure)).count < 120)
+    }
+}

@@ -1,0 +1,106 @@
+public import Foundation
+import LoveseatAPI
+
+/// The words the setup screens show, in the design language's voice: second person, no blame,
+/// what happened and what to do. Each message is one whole string so translators can reorder it.
+public enum SetupMessages {
+    /// The most characters of a server's version shown on screen. The server is untrusted.
+    static let maxVersionLength = 32
+
+    public static let notEncrypted = LocalizedStringResource(
+        "Not encrypted on your network.", bundle: #bundle,
+        comment: "Shown under a found server that was reached over http://.")
+
+    public static let offerInsecure = LocalizedStringResource(
+        "Your server didn't answer at its https:// address. You can use http://, but your connection won't be encrypted on your network.",
+        bundle: #bundle,
+        comment: "Offer to fall back to plain HTTP, with Use HTTP and Change Address buttons.")
+
+    public static func found(version: String) -> LocalizedStringResource {
+        let version = displayVersion(version)
+        return LocalizedStringResource(
+            "Found your server, version \(version).", bundle: #bundle,
+            comment: "Setup succeeded. The placeholder is the server's version, such as 0.1.0.")
+    }
+
+    public static func text(for failure: SetupFailure) -> LocalizedStringResource {
+        switch failure {
+        case .address(let error): return text(for: error)
+        case .check(let address, let result): return text(for: result, at: address)
+        }
+    }
+
+    private static func text(for error: AddressError) -> LocalizedStringResource {
+        switch error {
+        case .empty:
+            "Enter your server's address."
+        case .unsupportedScheme:
+            "Use an address that starts with https:// or http://."
+        case .credentialsNotAllowed:
+            "Leave the username and password out of the address."
+        case .invalid:
+            "That doesn't look like a server address. Check it, then try again."
+        }
+    }
+
+    private static func text(for result: HealthCheckResult, at address: ServerAddress)
+        -> LocalizedStringResource
+    {
+        switch result {
+        case .unreachable(let reason): return text(for: reason, at: address)
+        case .notLoveseatServer:
+            return LocalizedStringResource(
+                "Something answered, but it isn't a LoveseatTV server. Check the address.",
+                bundle: #bundle, comment: "Setup error: the address answered, but not as LoveseatTV.")
+        case .unavailable(let health):
+            let version = displayVersion(health.version)
+            return LocalizedStringResource(
+                "Your server (version \(version)) is on but not ready. Check its logs, then try again.",
+                bundle: #bundle,
+                comment: "Setup error. The placeholder is the server's version, such as 0.1.0.")
+        case .incompatible(let health):
+            let version = displayVersion(health.version)
+            let minimum = ServerRequirement.current.minimum
+            return LocalizedStringResource(
+                "Your server is version \(version); this app needs \(minimum.major).\(minimum.minor). Update one of them to match.",
+                bundle: #bundle,
+                comment:
+                    "Setup error. The first placeholder is the server's version, the second the version this app needs."
+            )
+        case .ready(let health):
+            return found(version: health.version)
+        }
+    }
+
+    private static func text(for reason: Unreachable, at address: ServerAddress)
+        -> LocalizedStringResource
+    {
+        switch reason {
+        case .insecureConnectionBlocked:
+            return LocalizedStringResource(
+                "This Apple TV won't use that address without encryption. Try its https:// address.",
+                bundle: #bundle, comment: "Setup error: the system blocked a plain http:// address.")
+        case .certificateRejected:
+            return LocalizedStringResource(
+                "Your server's certificate isn't trusted by this Apple TV. Fix the certificate, or enter its http:// address to connect without encryption.",
+                bundle: #bundle,
+                comment: "Setup error: the https:// server's certificate was rejected.")
+        case .timedOut, .cannotConnect, .secureConnectionFailed, .other:
+            return isTailscale(address)
+                ? LocalizedStringResource(
+                    "Can't reach your server. Check that it's on, then try again. Check that Tailscale is connected on this Apple TV.",
+                    bundle: #bundle, comment: "Setup error for a Tailscale (.ts.net) address.")
+                : LocalizedStringResource(
+                    "Can't reach your server. Check that it's on, then try again.",
+                    bundle: #bundle, comment: "Setup error: nothing answered.")
+        }
+    }
+
+    private static func isTailscale(_ address: ServerAddress) -> Bool {
+        address.url.host()?.lowercased().hasSuffix(".ts.net") ?? false
+    }
+
+    private static func displayVersion(_ version: String) -> String {
+        version.count > maxVersionLength ? String(version.prefix(maxVersionLength)) + "…" : version
+    }
+}

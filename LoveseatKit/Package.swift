@@ -20,7 +20,12 @@ let package = Package(
     ],
     targets: [
         .target(name: "LoveseatAPI", swiftSettings: strictSettings),
-        .target(name: "LoveseatSetup", dependencies: ["LoveseatAPI"], swiftSettings: strictSettings),
+        .target(
+            name: "LoveseatSetup",
+            dependencies: ["LoveseatAPI"],
+            resources: [.process("Localizable.xcstrings")],
+            swiftSettings: strictSettings
+        ),
         .testTarget(
             name: "LoveseatSetupTests",
             dependencies: ["LoveseatSetup"],
