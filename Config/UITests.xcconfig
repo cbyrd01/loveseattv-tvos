@@ -1,0 +1,14 @@
+// The UI test bundle: Shared.xcconfig with its own identity. It drives the LoveseatTV app.
+
+#include "Shared.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = io.github.cbyrd01.LoveseatTV.UITests
+INFOPLIST_KEY_CFBundleDisplayName = LoveseatTV UI Tests
+INFOPLIST_FILE =
+CODE_SIGN_ENTITLEMENTS =
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME =
+TEST_TARGET_NAME = LoveseatTV
+
+// XCTestCase's setUp, tearDown and initializers are nonisolated, so the test classes can't be
+// MainActor by default. Helpers and tests carry @MainActor themselves.
+SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated
