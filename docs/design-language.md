@@ -58,7 +58,7 @@ Increase Contrast values are in the colorsets.
   stay above 4.5:1 on all three grounds. Recheck with any new pairing.
 - **Appearance.** Follow the system, Auto included; it can switch while the app runs. Night is
   drawn first, Matinee (light) ships too, and there is no in-app appearance setting.
-- **Edges in light appearance.** `Surface` sits only slightly off `Ground` (1.07:1, 1.24:1
+- **Edges in light appearance.** `Surface` sits only slightly off `Ground` (1.08:1, 1.24:1
   with Increase Contrast), so cards and tiles without artwork carry a 1 pt `Separator`
   outline in light appearance. The high-contrast `Separator` reaches 3.3:1 on `Ground`.
 - **Focus is not a colour.** No Marquee rings or glows. The system's lift, light and shadow
@@ -127,8 +127,8 @@ CLAUDE.md sets the focus and remote rules. On top of them:
   `.buttonStyle(.card)` for artwork, `.borderless` where an image should lift without a
   platter. A custom focus effect needs a written reason.
 - **Selected** is a symbol (a check), never a colour wash. **Unavailable** means what the HIG
-  says: it can't take focus or be chosen. A title that isn't on your services is not
-  unavailable: it stays a normal card whose caption and detail page say so.
+  says: it can't take focus or be chosen. A title that isn't on your services stays a
+  normal card. Its caption and detail page say so.
 - **Back from a tab's root** returns focus to the tab bar first (the HIG's tab bar rule), then
   goes to the Home Screen.
 - **No invented gestures**, and no taps during live video. Press and hold opens more options,
@@ -153,9 +153,8 @@ CLAUDE.md sets the focus and remote rules. On top of them:
 Each is a standard SwiftUI control in our colours and words.
 
 - **Top bar:** `TabView` with single-word tabs: Tonight, Live, Movies, Shows, Room, and search
-  as `Tab(role: .search)`. Tonight comes first because
-  LoveseatTV is a hub, not a live-viewing app; if Live becomes the main use, the HIG's advice
-  for live apps puts it first.
+  as `Tab(role: .search)`. Tonight comes first because the app is mostly for browsing and
+  resuming; if Live becomes the main use, the HIG's advice for live apps puts it first.
 - **Together button:** a `Button` that flips a `Bool`, beside the tab bar, never inside it
   (`Toggle` can't take a glass style on tvOS: SwiftUI's `ButtonToggleStyle` lists no tvOS). Off: `.buttonStyle(.glass)`, outline `sofa`.
   On: `.glassProminent` with `.tint(Color("TogetherFill"))` and `sofa.fill`. It carries
@@ -210,13 +209,14 @@ the launch screen, and keep it small over video.
 
 ## App icon
 
-- A layered image stack, not an Icon Composer file (Icon Composer doesn't cover tvOS).
+- A layered image stack. The HIG's App icons page (read 2026-12-13) says tvOS icon layers go
+  directly into an image stack in Xcode; Icon Composer is for the other platforms.
 - `design/app-icon/back.svg` (opaque: warm wall, darker floor), `middle.svg` (the TV) and
   `front.svg` (the loveseat), each 800 × 480 px, unmasked. The system rounds the corners and
   separates the layers on focus.
-- Two stacks: the Home Screen icon and the App Store icon. The current HIG lists the layout
-  size as 800 × 480 px; older references list 400 × 240 pt and 1280 × 768 px for the App
-  Store. Confirm the wells in Xcode 27.2 before exporting PNGs.
+- Two stacks: the Home Screen icon and the App Store icon. The HIG, read 2026-12-13, lists the
+  layout size as 800 × 480 px; Apple's archived Asset Catalog Format Reference (2018) lists
+  400 × 240 pt and 1280 × 768 px for the App Store. Confirm the wells in Xcode 27.2 before exporting PNGs.
 - Preview with Parallax Previewer from Apple Design Resources, then on a real TV.
 
 ## Top Shelf and launch screen
