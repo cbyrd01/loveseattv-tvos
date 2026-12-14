@@ -21,6 +21,8 @@ and the UI tests. Pairing is plan 2.
 - `mise run gate`: swift-format (strict) and SwiftLint, ShellCheck and shfmt, zizmor, the hook
   tests, and gitleaks over the whole history.
 - Building needs only Xcode 27.2.
+- `mise run test`: the package tests, then the app build, both below (not in the gate; run it
+  outside the sandbox).
 - Build the app: `xcodebuild build -project LoveseatTV.xcodeproj -scheme LoveseatTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -quiet`
 - Test the package: `xcodebuild test -workspace LoveseatKit -scheme LoveseatKit -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' -quiet`
 
