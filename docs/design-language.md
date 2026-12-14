@@ -32,9 +32,8 @@ exception that needs a reason.
 Every colour is a named asset in `LoveseatTV/Assets.xcassets` with four values: light, dark, and an
 Increase Contrast version of each. Apple asks for light, dark and increased-contrast variants
 of every custom colour, even in an app that leans one way, so Liquid Glass can adapt. The
-colorsets are the source of truth; the hex values below are for reading. In Phase 3 these
-colorsets move into the app target's asset catalog, replacing the template's `AccentColor`,
-and this path changes with them.
+colorsets are the source of truth; the hex values below are for reading. They live in the
+app target's asset catalog, `LoveseatTV/Assets.xcassets`, including `AccentColor`.
 
 | Asset | Name | Used for | Dark | Light |
 |---|---|---|---|---|

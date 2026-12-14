@@ -89,10 +89,6 @@
           "build-phase": { "build-phase": "frameworks" },
         },
       ],
-      "build-settings": {
-        "GENERATE_INFOPLIST_FILE": "YES",
-        "PRODUCT_NAME": "$(TARGET_NAME)",
-      },
     }, {
       "name": "LoveseatTVTopShelf",
       "id": "83CD3E6130CF9ACF0079C6FC",
@@ -114,9 +110,6 @@
           "build-phase": { "build-phase": "frameworks" },
         },
       ],
-      "build-settings": {
-        "PRODUCT_NAME": "$(TARGET_NAME)",
-      },
     },
   ],
 }
