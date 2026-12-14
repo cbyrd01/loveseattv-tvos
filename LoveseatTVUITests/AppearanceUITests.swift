@@ -27,7 +27,7 @@ final class AppearanceUITests: LoveseatUITestCase {
         chooseSettingsRow("About")
         attachTree("about tree, \(suffix)")
         waitFor("This product uses the TMDB API")
-        snap("23 about, \(suffix)")
+        snap("r5 23 about, \(suffix)")
     }
 
     @MainActor

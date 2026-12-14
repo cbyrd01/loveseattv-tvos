@@ -24,13 +24,31 @@ final class ShellUITests: LoveseatUITestCase {
         snap("11 settings tab")
         press(.down)
         waitFor("Server")
-        snap("12 settings server pane, focus in the pane")
+        snap("r5 12 settings server pane, focus in the pane")
         press(.menu)
         snap("12c settings after Menu from the pane")
         enterSettingsSidebar()
         chooseSettingsRow("About")
         waitFor("This product uses the TMDB API")
-        snap("13 settings about pane")
+        snap("r5 13 settings about pane")
+    }
+
+    /// Focus chooses the pane, so leaving a Server row sideways must land on the chosen row,
+    /// not on whichever sidebar row lines up with it.
+    @MainActor
+    func testLeftFromThirdServerRowKeepsServerChosen() {
+        reachTabs()
+        openSettings()
+        waitFor("Server")
+        press(.down)
+        press(.down)
+        press(.down)
+        snap("r5 focus on the third Server row")
+        press(.left)
+        let server = app.cells.matching(NSPredicate(format: "label == %@", "Server")).firstMatch
+        assertFocused(server, "Server row")
+        waitFor("Address")
+        snap("r5 left from the third Server row")
     }
 
     @MainActor

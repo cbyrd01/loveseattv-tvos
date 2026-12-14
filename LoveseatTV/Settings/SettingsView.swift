@@ -25,18 +25,25 @@ struct SettingsView: View {
     @FocusState private var focusedPane: Pane?
 
     var body: some View {
-        NavigationStack {
+        VStack(alignment: .leading, spacing: 40) {
+            // Drawn here, not with .navigationTitle, so it takes TextPrimary (the system's
+            // title colour is under 3:1 on our grounds).
+            Text("Settings")
+                .font(.title)
+                .fontDesign(.rounded)
+                .bold()
+                .foregroundStyle(Color(.textPrimary))
+                .accessibilityAddTraits(.isHeader)
             GeometryReader { proxy in
                 HStack(alignment: .top, spacing: 40) {
                     sidebar
                         .frame(width: proxy.size.width / 3)
                         .focusSection()
                     detail
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .focusSection()
                 }
             }
-            .navigationTitle("Settings")
         }
         .onChange(of: focusedPane) { _, pane in
             if let pane { selection = pane }
@@ -60,6 +67,7 @@ struct SettingsView: View {
             .accessibilityAddTraits(selection == pane ? .isSelected : [])
         }
         .scrollClipDisabled()
+        .defaultFocus($focusedPane, selection, priority: .userInitiated)
     }
 
     @ViewBuilder private var detail: some View {
@@ -116,8 +124,8 @@ private struct ProfileSettingsView: View {
         Text("Profiles come with Together. Nothing to set here yet.")
             .font(.body)
             .foregroundStyle(Color(.textSecondary))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .hoverEffect(.lift)
             .focusable()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
