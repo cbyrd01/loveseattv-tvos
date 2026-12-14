@@ -5,6 +5,9 @@ public import Foundation
 public struct ServerAddress: Sendable, Equatable {
     public let url: URL
     public var isEncrypted: Bool { url.scheme == "https" }
+    /// Whether the host is a Tailscale name (`.ts.net`), which App Transport Security blocks over
+    /// plain HTTP.
+    var isTailscale: Bool { url.host()?.lowercased().hasSuffix(".ts.net") ?? false }
 }
 
 public enum AddressError: Error, Sendable, Equatable {
