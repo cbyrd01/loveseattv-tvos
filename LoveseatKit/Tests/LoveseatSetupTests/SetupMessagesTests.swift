@@ -130,6 +130,7 @@ struct SetupMessagesTests {
         #expect(offered(.notLoveseatServer))
         #expect(offered(.incompatible(health("0.2.0"))))
         #expect(offered(.unreachable(.certificateRejected)))
+        #expect(offered(.unreachable(.insecureConnectionBlocked)))
         #expect(SetupMessages.offersChangeAddress(for: .address(.invalid)))
         #expect(!offered(.unreachable(.timedOut)))
         #expect(!offered(.unavailable(health("0.1.0", status: "unavailable"))))

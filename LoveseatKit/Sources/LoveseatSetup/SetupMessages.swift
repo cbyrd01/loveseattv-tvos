@@ -42,7 +42,8 @@ public enum SetupMessages {
         switch failure {
         case .address: true
         case .check(_, .notLoveseatServer), .check(_, .incompatible),
-            .check(_, .unreachable(.certificateRejected)):
+            .check(_, .unreachable(.certificateRejected)),
+            .check(_, .unreachable(.insecureConnectionBlocked)):
             true
         case .check: false
         }
