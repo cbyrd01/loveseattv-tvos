@@ -48,7 +48,7 @@ Leave the username and password out of the address.
 | This Apple TV won't use that address without encryption. | tvOS blocked a plain `http://` address. | Use the server's `https://` address. |
 | Your server's certificate isn't trusted by this Apple TV. | The HTTPS certificate is self-signed, expired, from an unknown authority or not yet valid. | Fix the certificate, or enter the `http://` address to connect without encryption. |
 | Something answered, but it isn't a LoveseatTV server. | The address reached another service. | Check the address and port. If you typed `http://` and your proxy redirects to `https://`, type the `https://` address. |
-| Your address answered, but your server behind it didn't. | A proxy or gateway answered 502, 504, or 503 with something other than LoveseatTV's health reply, because the server behind it is off or unreachable. | Check that the server is on, then try again. |
+| Your address answered, but your server behind it didn't. | A proxy or gateway answered 502, 504, or 503 with something other than LoveseatTV's health reply. The usual cause is a server behind it that is off or unreachable. | Check that the server is on, then try again. |
 | Your server (version x) is on but not ready. | The server answered 503 while it starts or when a dependency is down. | Check its logs, then try again. |
 | Your server is version x; this app needs 0.1. | The versions don't match. | Update the server or the app. |
 

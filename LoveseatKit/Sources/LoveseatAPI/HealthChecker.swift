@@ -60,7 +60,8 @@ public struct HealthChecker: Sendable {
             let health = try? JSONDecoder().decode(Health.self, from: data),
             health.name == ServerRequirement.serverName
         else {
-            // A 503 that isn't LoveseatTV's own health JSON is a proxy with nothing behind it.
+            // A 503 that isn't LoveseatTV's own health JSON is treated as a gateway error,
+            // typically a proxy whose backend is down.
             return status == 503 ? .unreachable(.gatewayError) : .notLoveseatServer
         }
         if status == 503 || health.status != "ok" { return .unavailable(health) }
