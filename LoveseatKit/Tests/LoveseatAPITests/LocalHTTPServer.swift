@@ -51,9 +51,12 @@ final class LocalHTTPServer: Sendable {
                 default:
                     return
                 }
-                if !resumed.withLock({ $0.swapDone() }) {
-                    continuation.resume(with: result)
+                // The listener's queue is concurrent, so resume through the lock exactly once.
+                let first = resumed.withLock { done in
+                    defer { done = true }
+                    return !done
                 }
+                if first { continuation.resume(with: result) }
             }
             listener.start(queue: .global())
         }
@@ -72,13 +75,5 @@ final class LocalHTTPServer: Sendable {
                 content: respond(path),
                 completion: .contentProcessed { _ in connection.cancel() })
         }
-    }
-}
-
-extension Bool {
-    /// Sets the flag and returns what it was.
-    fileprivate mutating func swapDone() -> Bool {
-        defer { self = true }
-        return self
     }
 }

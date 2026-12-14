@@ -48,12 +48,8 @@ public struct URLSessionTransport: HTTPTransport {
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
-        let limit = maxBytes + 1
         var data = Data()
-        if response.expectedContentLength > 0 {
-            data.reserveCapacity(Int(min(response.expectedContentLength, Int64(limit))))
-        }
-        for try await byte in bytes.prefix(limit) {
+        for try await byte in bytes.prefix(maxBytes + 1) {
             data.append(byte)
         }
         return (data, http)
