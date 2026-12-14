@@ -2,24 +2,27 @@ public import Foundation
 
 /// Sends one request and returns the body with its HTTP response.
 public protocol HTTPTransport: Sendable {
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
+    /// Returns at most `maxBytes + 1` bytes of the body, so a caller can tell it was cut off.
+    func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse)
 }
 
 /// The production transport, backed by a `URLSession`. By default it owns an ephemeral session
-/// with a 10 s total deadline, reads at most one byte past the `/health` body cap and refuses
-/// an HTTPS to HTTP redirect.
+/// with a total deadline of `deadline`, reads at most one byte past the caller's cap and
+/// refuses an HTTPS to HTTP redirect.
 public struct URLSessionTransport: HTTPTransport {
+    /// The longest any request may take, in seconds.
+    public static let deadline: TimeInterval = 10
+
     private let session: URLSession
 
-    /// Pass `session` only to substitute the default one.
-    public init(session: URLSession? = nil) {
-        self.session = session ?? URLSession(configuration: Self.makeConfiguration())
+    public init() {
+        session = URLSession(configuration: Self.makeConfiguration())
     }
 
     static func makeConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 10
-        configuration.timeoutIntervalForResource = 10
+        configuration.timeoutIntervalForRequest = deadline
+        configuration.timeoutIntervalForResource = deadline
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
@@ -31,22 +34,22 @@ public struct URLSessionTransport: HTTPTransport {
         !(from.scheme?.lowercased() == "https" && to.scheme?.lowercased() == "http")
     }
 
-    public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    public func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse) {
         let (bytes, response) = try await session.bytes(for: request, delegate: RedirectGuard())
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
         var data = Data()
-        for try await byte in bytes {
+        for try await byte in bytes.prefix(maxBytes + 1) {
             data.append(byte)
-            if data.count > HealthChecker.maxBodyBytes { break }  // one past the cap is enough
         }
         return (data, http)
     }
 }
 
 private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
-    // The completion-handler form: the async form crashes the Swift 6.4.2 compiler here.
+    // Use the async delegate method once the Swift compiler no longer crashes on it (crashes in
+    // Swift 6.4.2).
     func urlSession(
         _ session: URLSession, task: URLSessionTask,
         willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,

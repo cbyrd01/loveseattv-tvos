@@ -22,7 +22,6 @@ public enum HealthCheckResult: Sendable, Equatable {
 public struct HealthChecker: Sendable {
     /// The largest `/health` body decoded, in bytes.
     static let maxBodyBytes = 65_536
-    static let timeout: TimeInterval = 10
 
     private let transport: any HTTPTransport
     private let requirement: ServerRequirement
@@ -32,13 +31,20 @@ public struct HealthChecker: Sendable {
         self.requirement = requirement
     }
 
-    public func check(_ base: URL) async -> HealthCheckResult {
-        var request = URLRequest(url: base.appending(path: "health"), timeoutInterval: Self.timeout)
+    /// Throws `CancellationError` when the task or the request was cancelled; the result never
+    /// reports that as unreachable.
+    public func check(_ base: URL) async throws(CancellationError) -> HealthCheckResult {
+        var request = URLRequest(
+            url: base.appending(path: "health"), timeoutInterval: URLSessionTransport.deadline)
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         do {
-            let (data, response) = try await transport.send(request)
+            let (data, response) = try await transport.send(request, maxBytes: Self.maxBodyBytes)
             return classify(data: data, status: response.statusCode)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
         } catch {
             return .unreachable(Self.unreachable(for: error))
         }

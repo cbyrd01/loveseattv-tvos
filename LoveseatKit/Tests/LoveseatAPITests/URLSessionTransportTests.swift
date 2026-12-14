@@ -6,8 +6,9 @@ import Testing
 struct URLSessionTransportTests {
     @Test func sessionHasATotalDeadlineAndNoStorage() {
         let configuration = URLSessionTransport.makeConfiguration()
-        #expect(configuration.timeoutIntervalForRequest == 10)
-        #expect(configuration.timeoutIntervalForResource == 10)
+        #expect(URLSessionTransport.deadline == 10)
+        #expect(configuration.timeoutIntervalForRequest == URLSessionTransport.deadline)
+        #expect(configuration.timeoutIntervalForResource == URLSessionTransport.deadline)
         #expect(configuration.urlCache == nil)
         #expect(configuration.httpCookieStorage == nil)
         #expect(configuration.httpShouldSetCookies == false)

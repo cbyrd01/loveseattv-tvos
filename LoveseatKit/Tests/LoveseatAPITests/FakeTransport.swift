@@ -11,7 +11,7 @@ final class FakeTransport: HTTPTransport {
     }
 
     private let outcome: Outcome
-    private let recorded = Mutex<[URLRequest]>([])
+    private let recorded = Mutex<[(request: URLRequest, maxBytes: Int)]>([])
 
     init(_ outcome: Outcome) {
         self.outcome = outcome
@@ -25,10 +25,12 @@ final class FakeTransport: HTTPTransport {
         self.init(.response(status: status, body: Data(body.utf8)))
     }
 
-    var requests: [URLRequest] { recorded.withLock { $0 } }
+    var requests: [URLRequest] { recorded.withLock { $0.map(\.request) } }
+    var byteLimits: [Int] { recorded.withLock { $0.map(\.maxBytes) } }
 
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        recorded.withLock { $0.append(request) }
+    /// Ignores `maxBytes` beyond recording it: the checker enforces its own cap.
+    func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse) {
+        recorded.withLock { $0.append((request, maxBytes)) }
         switch outcome {
         case .failure(let error):
             throw error

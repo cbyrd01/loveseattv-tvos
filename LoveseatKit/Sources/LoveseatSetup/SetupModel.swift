@@ -73,24 +73,22 @@ public final class SetupModel {
     private func run(_ address: ServerAddress, insecureFallback: ServerAddress?) async {
         let mine = generation
         set(.checking(address))
-        let result = await checker.check(address.url)
-        guard mine == generation else { return }
-        // The caller's task was cancelled (a view went away): the checker's result is an
-        // artefact, so go back to entry instead of showing an offer or a failure.
-        guard !Task.isCancelled else {
-            set(.enteringAddress)
+        let result: HealthCheckResult
+        do {
+            result = try await checker.check(address.url)
+        } catch {
+            // The check was cancelled (a view went away): go back to entry, unless a newer
+            // action already moved on.
+            if mine == generation { set(.enteringAddress) }
             return
         }
-        switch result {
-        case .ready(let health):
+        guard mine == generation else { return }
+        switch (result, insecureFallback) {
+        case (.ready(let health), _):
             set(.found(address, health))
-        case .unreachable:
-            if let insecureFallback {
-                set(.offerInsecure(insecureFallback))
-            } else {
-                set(.failed(.check(address, result)))
-            }
-        case .unavailable, .incompatible, .notLoveseatServer:
+        case (.unreachable, let fallback?):
+            set(.offerInsecure(fallback))
+        default:
             set(.failed(.check(address, result)))
         }
     }
