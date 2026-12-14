@@ -12,7 +12,7 @@ the tvOS user (User Management entitlement), and a **Together** toggle in the to
 what a couple watches as one.
 
 **Status:** Plan 1 is done: setup's health check, the top bar, Settings and About, a Top Shelf stub
-and the UI tests. Pairing is next.
+and the UI tests. Pairing is plan 2.
 
 ## Commands
 

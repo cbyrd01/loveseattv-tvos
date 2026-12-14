@@ -130,7 +130,8 @@ struct SetupMessagesTests {
         #expect(SetupMessages.displayVersion("\n\u{202E}") == "?")
     }
 
-    /// `#bundle` names the package's resource bundle by URL; a bare literal means `Bundle.main`.
+    /// `#bundle` names the package's resource bundle by URL, so lookups don't depend on the bundle
+    /// the toolchain picks for a bare literal.
     private func inPackageBundle(_ resource: LocalizedStringResource) -> Bool {
         if case .atURL = resource.bundle { return true }
         return false
