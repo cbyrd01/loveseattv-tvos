@@ -180,7 +180,10 @@ Each is a standard SwiftUI control in our colours and words.
   `contextualActions` item; Up Next through `AVContentProposal`. Resume without asking; after
   playback, land on the detail page with Resume. Logos over video stay small.
 - **About:** the attribution CLAUDE.md requires, with TMDB's logo as TMDB supplies it, in
-  Body on `Surface`.
+  Body on `Surface`. In light appearance the gradient logo is under 2:1 on white, so it sits
+  on a rounded plate in TMDB's primary dark blue (`TMDBPlate`, `#0D253F`); dark appearance
+  needs none. At accessibility text sizes the brand mark is dropped and the attribution text is
+  focusable, so the remote can scroll to the last line.
 
 ## Words
 

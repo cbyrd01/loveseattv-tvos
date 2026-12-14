@@ -1,5 +1,18 @@
+import LoveseatAPI
 import LoveseatSetup
 import SwiftUI
+
+/// One request to the model. A new `id` restarts `.task(id:)`, so Try Again with the same
+/// text runs the check again.
+struct SetupRequest: Equatable {
+    enum Action: Equatable {
+        case submit(String)
+        case acceptInsecure(ServerAddress)
+    }
+
+    let id = UUID()
+    let action: Action
+}
 
 /// Shows the setup step for the model's state. Menu returns to the address step from every
 /// other step; on the address step it leaves the app, as the system does by default.
@@ -8,9 +21,15 @@ struct SetupView: View {
     let onConfirm: (ServerAddress) -> Void
     /// Kept here so the text survives a failed check and Try Again.
     @State private var typed = ""
-    @State private var check: Task<Void, Never>?
+    @State private var pending: SetupRequest?
 
     var body: some View {
+        content
+            .task(id: pending?.id) { await run(pending?.action) }
+            .onChange(of: setup.state) { _, state in announce(state) }
+    }
+
+    @ViewBuilder private var content: some View {
         switch setup.state {
         case .enteringAddress:
             AddressStepView(address: $typed, message: nil, onContinue: submit)
@@ -22,36 +41,49 @@ struct SetupView: View {
             CheckingView(onCancel: cancel)
                 .onExitCommand(perform: cancel)
         case .offerInsecure(let offered):
-            CheckResultView(
-                result: .offerInsecure(offered),
-                accept: { run { await setup.acceptInsecure(offered) } },
-                edit: cancel, confirm: onConfirm
-            )
-            .onExitCommand(perform: cancel)
+            result(.offerInsecure(offered)) {
+                pending = SetupRequest(action: .acceptInsecure(offered))
+            }
         case .found(let address, let health):
-            CheckResultView(
-                result: .found(address, health), accept: {}, edit: cancel, confirm: onConfirm
-            )
-            .onExitCommand(perform: cancel)
+            result(.found(address, health))
         case .failed(let failure):
-            CheckResultView(
-                result: .failed(failure), accept: {}, edit: cancel, confirm: onConfirm
-            )
+            result(.failed(failure))
+        }
+    }
+
+    private func result(_ result: CheckResultView.Result, accept: @escaping () -> Void = {})
+        -> some View
+    {
+        CheckResultView(result: result, accept: accept, retry: submit, edit: cancel, confirm: onConfirm)
             .onExitCommand(perform: cancel)
+    }
+
+    private func run(_ action: SetupRequest.Action?) async {
+        switch action {
+        case .submit(let text): await setup.submit(text)
+        case .acceptInsecure(let address): await setup.acceptInsecure(address)
+        case nil: break
         }
     }
 
     private func submit() {
-        run { await setup.submit(typed) }
-    }
-
-    private func run(_ work: @escaping () async -> Void) {
-        check?.cancel()
-        check = Task { await work() }
+        pending = SetupRequest(action: .submit(typed))
     }
 
     private func cancel() {
-        check?.cancel()
+        pending = nil
         setup.edit()
+    }
+
+    /// VoiceOver doesn't re-read the screen when it changes under it, so say what happened.
+    private func announce(_ state: SetupModel.State) {
+        let message: LocalizedStringResource
+        switch state {
+        case .failed(let failure): message = SetupMessages.text(for: failure)
+        case .found(_, let health): message = SetupMessages.found(version: health.version)
+        case .offerInsecure: message = SetupMessages.offerInsecure
+        case .enteringAddress, .checking: return
+        }
+        AccessibilityNotification.Announcement(String(localized: message)).post()
     }
 }

@@ -12,6 +12,8 @@ struct CheckResultView: View {
 
     let result: Result
     let accept: () -> Void
+    /// Runs the check again on the same text.
+    let retry: () -> Void
     let edit: () -> Void
     let confirm: (ServerAddress) -> Void
     @FocusState private var focused: Bool
@@ -25,7 +27,7 @@ struct CheckResultView: View {
             }
             .defaultFocus($focused, true)
         case .found(let address, let health):
-            SetupPage(title: "Found It", detail: SetupMessages.found(version: health.version)) {
+            SetupPage(title: "Found it", detail: SetupMessages.found(version: health.version)) {
                 if !address.isEncrypted {
                     Text(SetupMessages.notEncrypted)
                         .font(.body)
@@ -34,8 +36,13 @@ struct CheckResultView: View {
                 Button("Continue") { confirm(address) }
             }
         case .failed(let failure):
-            SetupPage(title: "Couldn't Connect", detail: SetupMessages.text(for: failure)) {
-                Button("Try Again", action: edit)
+            SetupPage(
+                title: SetupMessages.title(for: failure), detail: SetupMessages.text(for: failure)
+            ) {
+                Button("Try Again", action: retry)
+                if SetupMessages.offersChangeAddress(for: failure) {
+                    Button("Change Address", action: edit)
+                }
             }
         }
     }

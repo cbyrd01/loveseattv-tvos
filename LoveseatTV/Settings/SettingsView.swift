@@ -4,7 +4,7 @@ import SwiftUI
 
 /// A list of sections with the chosen one beside it. The tab bar stays pinned above.
 struct SettingsView: View {
-    enum Section: String, CaseIterable, Identifiable {
+    enum Pane: String, CaseIterable, Identifiable {
         case server, profile, about
 
         var id: Self { self }
@@ -20,13 +20,13 @@ struct SettingsView: View {
 
     let address: ServerAddress
     let health: Health
-    @State private var selection: Section? = .server
+    @State private var selection: Pane? = .server
 
     var body: some View {
         NavigationSplitView {
-            List(Section.allCases, selection: $selection) { section in
-                NavigationLink(value: section) {
-                    Text(section.title)
+            List(Pane.allCases, selection: $selection) { pane in
+                NavigationLink(value: pane) {
+                    Text(pane.title)
                 }
             }
             .navigationTitle("Settings")
@@ -47,7 +47,9 @@ private struct ServerSettingsView: View {
     var body: some View {
         List {
             LabeledContent("Address") { Text(verbatim: address.url.absoluteString) }
-            LabeledContent("Version") { Text(verbatim: health.version).lineLimit(1) }
+            LabeledContent("Version") {
+                Text(verbatim: SetupMessages.displayVersion(health.version)).lineLimit(1)
+            }
             if !address.isEncrypted {
                 Text(SetupMessages.notEncrypted)
             }

@@ -27,12 +27,15 @@ Leave the username and password out of the address.
 | Use an address that starts with https:// or http://. | The address used another scheme, such as `ftp://`. | Use `https://` or `http://`, or no scheme. |
 | Leave the username and password out of the address. | The address had `user:password@` in it. | Remove it. |
 | That doesn't look like a server address. | The text isn't a host, or has a bad port. | Check it, then try again. |
-| Can't reach your server. | Nothing answered in 10 seconds. | Check that the server is on and on the same network. For a `.ts.net` address, check that Tailscale is connected on this Apple TV. |
+| Can't reach your server. | Nothing answered in 10 seconds, the server refused the connection, or a secure connection couldn't be set up. | Check that the server is on and on the same network. For a `.ts.net` address, check that Tailscale is connected on this Apple TV. |
 | This Apple TV won't use that address without encryption. | tvOS blocked a plain `http://` address. | Use the server's `https://` address. |
 | Your server's certificate isn't trusted by this Apple TV. | The HTTPS certificate is self-signed, expired, from an unknown authority or not yet valid. | Fix the certificate, or enter the `http://` address to connect without encryption. |
 | Something answered, but it isn't a LoveseatTV server. | The address reached another service. | Check the address and port. |
 | Your server (version x) is on but not ready. | The server answered 503 while it starts or when a dependency is down. | Check its logs, then try again. |
 | Your server is version x; this app needs 0.1. | The versions don't match. | Update the server or the app. |
+
+Try Again runs the check again on the same address. Change Address appears when the address or
+the server is what needs fixing: a wrong service, a version mismatch or a certificate problem.
 
 If HTTPS can't connect and the address had no scheme, the app asks "Use HTTP?" and waits for
 your answer. It never switches to HTTP by itself, and it doesn't offer HTTP after a certificate

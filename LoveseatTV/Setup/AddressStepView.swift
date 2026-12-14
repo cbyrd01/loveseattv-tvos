@@ -8,7 +8,7 @@ struct AddressStepView: View {
 
     var body: some View {
         SetupPage(
-            title: "Find Your Server",
+            title: "Find your server",
             detail: "Enter the address of your LoveseatTV server, such as nas.local:8080."
         ) {
             TextField("Server address", text: $address, prompt: Text("nas.local:8080"))
@@ -17,6 +17,7 @@ struct AddressStepView: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .onSubmit(onContinue)
+                .accessibilityHint(message.map { Text($0) } ?? Text(verbatim: ""))
             if let message {
                 Text(message)
                     .font(.body)
