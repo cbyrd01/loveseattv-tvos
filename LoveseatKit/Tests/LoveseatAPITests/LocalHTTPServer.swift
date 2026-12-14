@@ -67,13 +67,32 @@ final class LocalHTTPServer: Sendable {
         respond: @escaping @Sendable (String) -> Data
     ) {
         connection.start(queue: .global())
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, _, _ in
-            let text = data.flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
-            let path = text.split(separator: " ").dropFirst().first.map(String.init) ?? ""
-            seen.paths.withLock { $0.append(path) }
-            connection.send(
-                content: respond(path),
-                completion: .contentProcessed { _ in connection.cancel() })
+        receiveHead(connection, buffered: Data(), seen: seen, respond: respond)
+    }
+
+    private static let headLimit = 8192
+
+    /// Reads until the blank line that ends the request head, so a split read can't truncate the
+    /// path. A closed connection, a receive error or a head over `headLimit` bytes records nothing.
+    private static func receiveHead(
+        _ connection: NWConnection, buffered: Data, seen: PathLog,
+        respond: @escaping @Sendable (String) -> Data
+    ) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: headLimit) {
+            data, _, isComplete, error in
+            let buffer = buffered + (data ?? Data())
+            if let end = buffer.range(of: Data("\r\n\r\n".utf8)) {
+                let head = String(decoding: buffer[..<end.lowerBound], as: UTF8.self)
+                let path = head.split(separator: " ").dropFirst().first.map(String.init) ?? ""
+                seen.paths.withLock { $0.append(path) }
+                connection.send(
+                    content: respond(path),
+                    completion: .contentProcessed { _ in connection.cancel() })
+            } else if error != nil || isComplete || buffer.count > headLimit {
+                connection.cancel()
+            } else {
+                receiveHead(connection, buffered: buffer, seen: seen, respond: respond)
+            }
         }
     }
 }
