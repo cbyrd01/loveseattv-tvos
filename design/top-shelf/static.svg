@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2320" height="720" viewBox="0 0 2320 720">
-  <title>LoveseatTV static Top Shelf image: the mark in a warm, dark room between velvet curtains</title>
+  <title>LoveseatTV static Top Shelf image: the mark (two people on a loveseat watching a glowing TV) in a warm, dark room between velvet curtains</title>
   <defs>
     <radialGradient id="room" cx="1160" cy="280" r="1000" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#5A3440"/>
@@ -13,23 +13,25 @@
       <rect x="130" y="-40" width="60" height="800" rx="30" fill="#962E44"/>
       <rect x="182" y="-40" width="60" height="800" rx="30" fill="#7E2639"/>
     </g>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6EC"/><stop offset="1" stop-color="#F6C3B4"/></linearGradient>
   </defs>
   <rect width="2320" height="720" fill="url(#room)"/>
   <rect y="620" width="2320" height="100" fill="#120D16"/>
   <use xlink:href="#curtain" href="#curtain"/>
   <use xlink:href="#curtain" href="#curtain" transform="translate(2320 0) scale(-1 1)"/>
   <!-- Mark geometry copied from design/brand/mark.svg, in its own 160 x 120 coordinates. -->
-  <g transform="translate(872 144) scale(3.6)">
-    <rect x="36" y="2" width="88" height="42" rx="12" fill="#F2B35E"/>
-    <rect x="43" y="8" width="74" height="30" rx="7" fill="#F7CB8C"/>
-    <rect x="66" y="44" width="28" height="4" rx="2" fill="#F2B35E"/>
-    <rect x="18" y="56" width="124" height="42" rx="18" fill="#962E44"/>
-    <rect x="30" y="106" width="8" height="12" rx="2" fill="#7E2639"/>
-    <rect x="122" y="106" width="8" height="12" rx="2" fill="#7E2639"/>
-    <rect x="20" y="94" width="120" height="16" rx="8" fill="#B23A52"/>
-    <rect x="4" y="70" width="34" height="40" rx="17" fill="#B23A52"/>
-    <rect x="122" y="70" width="34" height="40" rx="17" fill="#B23A52"/>
-    <rect x="33" y="65" width="46" height="39" rx="16" fill="#E46F7E"/>
-    <rect x="81" y="65" width="46" height="39" rx="16" fill="#E46F7E"/>
+  <g transform="translate(872 200) scale(3.6)">
+    <rect x="34" y="4" width="92" height="62" rx="9" fill="#3A2E40"/>
+    <rect x="39" y="9" width="82" height="52" rx="5" fill="url(#screen)"/>
+    <circle cx="71" cy="56" r="10.5" fill="#2A1C26"/>
+    <circle cx="90" cy="54.5" r="11" fill="#2A1C26"/>
+    <rect x="21" y="56" width="61" height="36" rx="17" fill="#B23A52"/>
+    <rect x="78" y="56" width="61" height="36" rx="17" fill="#B23A52"/>
+    <rect x="79" y="63" width="2" height="12" rx="1" fill="#962E44"/>
+    <rect x="4" y="80" width="32" height="28" rx="13" fill="#C4475F"/>
+    <rect x="124" y="80" width="32" height="28" rx="13" fill="#C4475F"/>
+    <rect x="26" y="104" width="7" height="13" rx="2" fill="#7E2639"/>
+    <rect x="127" y="104" width="7" height="13" rx="2" fill="#7E2639"/>
+    <rect x="20" y="72" width="120" height="36" rx="9" fill="#962E44"/>
   </g>
 </svg>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
-  <title>LoveseatTV app icon, back layer (opaque): a warm wall in a dark room</title>
+  <title>LoveseatTV app icon, back layer (opaque): a warm wall lit by the screen</title>
   <defs>
     <radialGradient id="glow" cx="400" cy="150" r="420" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#5A3440"/>
@@ -8,5 +8,4 @@
     </radialGradient>
   </defs>
   <rect width="800" height="480" fill="url(#glow)"/>
-  <rect y="392" width="800" height="88" fill="#120D16"/>
 </svg>

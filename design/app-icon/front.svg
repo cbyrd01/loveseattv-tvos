@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
-  <title>LoveseatTV app icon, front layer: the loveseat</title>
+  <title>LoveseatTV app icon, front layer: two people on the loveseat, seen from behind</title>
   <!-- Mark geometry copied from design/brand/mark.svg, in its own 160 x 120 coordinates. -->
-  <g transform="translate(192 84) scale(2.6)">
-    <rect x="18" y="56" width="124" height="42" rx="18" fill="#962E44"/>
-    <rect x="30" y="106" width="8" height="12" rx="2" fill="#7E2639"/>
-    <rect x="122" y="106" width="8" height="12" rx="2" fill="#7E2639"/>
-    <rect x="20" y="94" width="120" height="16" rx="8" fill="#B23A52"/>
-    <rect x="4" y="70" width="34" height="40" rx="17" fill="#B23A52"/>
-    <rect x="122" y="70" width="34" height="40" rx="17" fill="#B23A52"/>
-    <rect x="33" y="65" width="46" height="39" rx="16" fill="#E46F7E"/>
-    <rect x="81" y="65" width="46" height="39" rx="16" fill="#E46F7E"/>
+  <g transform="translate(160 60) scale(3)">
+    <circle cx="71" cy="56" r="10.5" fill="#2A1C26"/>
+    <circle cx="90" cy="54.5" r="11" fill="#2A1C26"/>
+    <rect x="21" y="56" width="61" height="36" rx="17" fill="#B23A52"/>
+    <rect x="78" y="56" width="61" height="36" rx="17" fill="#B23A52"/>
+    <rect x="79" y="63" width="2" height="12" rx="1" fill="#962E44"/>
+    <rect x="4" y="80" width="32" height="28" rx="13" fill="#C4475F"/>
+    <rect x="124" y="80" width="32" height="28" rx="13" fill="#C4475F"/>
+    <rect x="26" y="104" width="7" height="13" rx="2" fill="#7E2639"/>
+    <rect x="127" y="104" width="7" height="13" rx="2" fill="#7E2639"/>
+    <rect x="20" y="72" width="120" height="36" rx="9" fill="#962E44"/>
   </g>
 </svg>

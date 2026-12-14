@@ -221,17 +221,22 @@ Each is a standard SwiftUI control in our colours and words.
 
 ## Brand mark
 
-`design/brand/mark.svg`: a glowing TV above a velvet loveseat with two cushions. Use it in the app
-icon, the static Top Shelf image and About. Don't repeat it through the app, don't put it on
-the launch screen, and keep it small over video.
+`design/brand/mark.svg`: two people on a velvet loveseat, seen from behind, watching a glowing
+TV. Use it in the app icon, the static Top Shelf image and About. Don't repeat it through the
+app, don't put it on the launch screen, and keep it small over video.
 
 ## App icon
 
 - A layered image stack. The HIG's App icons page (read 2026-12-13) says tvOS icon layers go
   directly into an image stack in Xcode; Icon Composer is for the other platforms.
-- `design/app-icon/back.svg` (opaque: warm wall, darker floor), `middle.svg` (the TV) and
-  `front.svg` (the loveseat), each 800 × 480 px, unmasked. The system rounds the corners and
+- `design/app-icon/back.svg` (opaque: a warm wall, the gradient to the bottom edge),
+  `middle.svg` (the TV) and `front.svg` (the loveseat), each 800 × 480 px, unmasked. The system rounds the corners and
   separates the layers on focus.
+- `swift design/render-assets.swift` renders the icon layers and the static Top Shelf image
+  into the asset catalog: the Home Screen icon at 800 × 480 px and 400 × 240 px, the App Store
+  stack at 1280 × 768 px (Xcode's slot; the HIG gives only the Home Screen size), and the Top
+  Shelf image at 2320 × 720 and 4640 × 1440 px. Rerun it after changing those SVGs and commit the
+  PNGs.
 - Two stacks: the Home Screen icon and the App Store icon. The HIG, read 2026-12-13, lists the
   layout size as 800 × 480 px; Apple's archived Asset Catalog Format Reference (2018) lists
   400 × 240 pt and 1280 × 768 px for the App Store. Confirm the wells in Xcode 27.2 before exporting PNGs.
