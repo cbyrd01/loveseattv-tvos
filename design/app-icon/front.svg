@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480">
   <title>LoveseatTV app icon, front layer: two people on the loveseat, seen from behind</title>
   <!-- Mark geometry copied from design/brand/mark.svg, in its own 160 x 120 coordinates. -->
-  <g transform="translate(192 90) scale(2.6)">
+  <g transform="translate(160 60) scale(3)">
     <circle cx="71" cy="56" r="10.5" fill="#2A1C26"/>
     <circle cx="90" cy="54.5" r="11" fill="#2A1C26"/>
     <rect x="21" y="56" width="61" height="36" rx="17" fill="#B23A52"/>
