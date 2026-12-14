@@ -15,7 +15,9 @@ final class LocalHTTPServer: Sendable {
 
     /// `respond` maps a request path to the raw bytes of a full HTTP response.
     init(respond: @escaping @Sendable (_ path: String) -> Data) async throws {
-        let listener = try NWListener(using: .tcp, on: .any)
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
+        let listener = try NWListener(using: parameters)
         let seen = self.seen
         listener.newConnectionHandler = { connection in
             Self.serve(connection, seen: seen, respond: respond)
