@@ -1,5 +1,7 @@
 // Renders the app icon layers and the static Top Shelf image from the SVGs in design/ into the
-// app's asset catalog, at the sizes Apple's HIG gives for tvOS. Run from the repository root:
+// app's asset catalog. Sizes: the Home Screen icon at 800 x 480 px (the HIG's tvOS size) and
+// half that at 1x; the Top Shelf image at 2320 x 720 pt, 1x and 2x (the HIG); the App Store
+// stack at 1280 x 768 px, the size of Xcode's App Store slot. Run from the repository root:
 //
 //     swift design/render-assets.swift
 //
