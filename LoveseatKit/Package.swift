@@ -16,10 +16,16 @@ let package = Package(
     name: "LoveseatKit",
     platforms: [.tvOS(.v27)],
     products: [
-        .library(name: "LoveseatKit", targets: ["LoveseatAPI"])
+        .library(name: "LoveseatKit", targets: ["LoveseatAPI", "LoveseatSetup"])
     ],
     targets: [
         .target(name: "LoveseatAPI", swiftSettings: strictSettings),
+        .target(name: "LoveseatSetup", dependencies: ["LoveseatAPI"], swiftSettings: strictSettings),
+        .testTarget(
+            name: "LoveseatSetupTests",
+            dependencies: ["LoveseatSetup"],
+            swiftSettings: strictSettings
+        ),
         .testTarget(
             name: "LoveseatAPITests",
             dependencies: ["LoveseatAPI"],
