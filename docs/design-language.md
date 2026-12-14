@@ -221,9 +221,9 @@ Each is a standard SwiftUI control in our colours and words.
 
 ## Brand mark
 
-`design/brand/mark.svg`: a glowing TV above a velvet loveseat with two cushions. Use it in the app
-icon, the static Top Shelf image and About. Don't repeat it through the app, don't put it on
-the launch screen, and keep it small over video.
+`design/brand/mark.svg`: two people on a velvet loveseat, seen from behind, watching a glowing
+TV. Use it in the app icon, the static Top Shelf image and About. Don't repeat it through the
+app, don't put it on the launch screen, and keep it small over video.
 
 ## App icon
 

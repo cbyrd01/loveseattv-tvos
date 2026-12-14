@@ -7,3 +7,4 @@ INFOPLIST_KEY_CFBundleDisplayName = LoveseatTV Top Shelf
 INFOPLIST_FILE = LoveseatTVTopShelf/Info.plist
 CODE_SIGN_ENTITLEMENTS = LoveseatTVTopShelf/LoveseatTVTopShelf.entitlements
 SKIP_INSTALL = YES
+ASSETCATALOG_COMPILER_APPICON_NAME =

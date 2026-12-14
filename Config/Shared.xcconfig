@@ -12,6 +12,8 @@ INFOPLIST_FILE = LoveseatTV/Info.plist
 GENERATE_INFOPLIST_FILE = YES
 CODE_SIGN_ENTITLEMENTS = LoveseatTV/LoveseatTV.entitlements
 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+// The layered Home Screen icon and the static Top Shelf image (Assets.xcassets).
+ASSETCATALOG_COMPILER_APPICON_NAME = App Icon & Top Shelf Image
 
 // The version a release ships, and its build number.
 MARKETING_VERSION = 0.1.0
