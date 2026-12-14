@@ -139,7 +139,8 @@
         "api.github.com",
         "codeload.github.com",
         "objects.githubusercontent.com"
-      ]
+      ],
+      "allowLocalBinding": true
     },
     "filesystem": {
       "allowWrite": [

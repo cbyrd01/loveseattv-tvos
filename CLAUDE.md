@@ -141,7 +141,8 @@ update the docs when code changed and they didn't).
 
 - **Sandbox:** shell commands run in Claude Code's sandbox (`sandbox` in `.claude/settings.json`).
   They can write only inside the repository, the temp folder and the mise and SwiftLint caches,
-  and reach only the hosts listed there; a new host asks first. `git push`, `fetch` and
+  and reach only the hosts listed there; a new host asks first. They may listen on localhost ports (`allowLocalBinding`), for test
+  servers. `git push`, `fetch` and
   `pull`, `gh`, `hc`, `xcodebuild` and `xcrun` run outside it, because they need the Keychain,
   `.git/config`, a local socket or `~/Library/Developer`. Run `mise run setup` yourself: the
   sandbox blocks the `.git/config` write it makes.
