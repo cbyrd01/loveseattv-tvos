@@ -39,12 +39,13 @@ Agents to Use Xcode Tools" to While Xcode is Open, run
 Xcode ([Apple's guide](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode)).
 
 The UI tests (`LoveseatTVUITests`, XCTest because UI automation has no Swift Testing form) drive
-the setup screens and the tabs in the simulator and attach a screenshot of each state. They need
-the stand-in server from `LoveseatTVUITests/Support/health-server.py`:
+the setup screens and the tabs in the simulator and attach a screenshot of each state. The shared
+`LoveseatTV` scheme's Test action runs them, so ⌘U in Xcode works too. They need the stand-in
+server from `LoveseatTVUITests/Support/health-server.py`:
 
 ```sh
 python3 LoveseatTVUITests/Support/health-server.py --bind 127.0.0.1 --port 18080 &
-xcodebuild test -project LoveseatTV.xcodeproj -scheme LoveseatTVUITests \
+xcodebuild test -project LoveseatTV.xcodeproj -scheme LoveseatTV \
     -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' \
     -resultBundlePath ui.xcresult
 xcrun xcresulttool export attachments --path ui.xcresult --output-path shots
