@@ -21,23 +21,18 @@ struct ServerAddressTests {
         #expect(try urls(input) == expected)
     }
 
-    @Test("An explicit scheme gives one candidate")
-    func explicitScheme() throws {
-        #expect(try urls("http://192.168.1.20:8080") == ["http://192.168.1.20:8080/"])
-        #expect(try urls("http://[fd00::1]:8080/") == ["http://[fd00::1]:8080/"])
-        #expect(try urls("https://host.example/loveseat") == ["https://host.example/loveseat/"])
-    }
-
-    @Test("Scheme and host are lowercased")
-    func lowercases() throws {
-        let candidates = try AddressParser.candidates(from: "HTTPS://Loveseat.example")
-        #expect(candidates.map(\.url.absoluteString) == ["https://loveseat.example/"])
-        #expect(candidates.first?.isEncrypted == true)
-    }
-
-    @Test("Plain HTTP is not encrypted")
-    func httpNotEncrypted() throws {
-        #expect(try AddressParser.candidates(from: "http://192.168.1.20:8080").first?.isEncrypted == false)
+    @Test(
+        "An explicit scheme gives one candidate, lowercased, encrypted only for https",
+        arguments: [
+            ("http://192.168.1.20:8080", "http://192.168.1.20:8080/", false),
+            ("http://[fd00::1]:8080/", "http://[fd00::1]:8080/", false),
+            ("https://host.example/loveseat", "https://host.example/loveseat/", true),
+            ("HTTPS://Loveseat.example", "https://loveseat.example/", true),
+        ])
+    func explicitScheme(input: String, expected: String, encrypted: Bool) throws {
+        let candidates = try AddressParser.candidates(from: input)
+        #expect(candidates.map(\.url.absoluteString) == [expected])
+        #expect(candidates.first?.isEncrypted == encrypted)
     }
 
     @Test(
