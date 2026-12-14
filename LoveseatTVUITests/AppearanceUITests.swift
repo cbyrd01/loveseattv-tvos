@@ -9,13 +9,12 @@ final class AppearanceUITests: LoveseatUITestCase {
         launch(arguments)
         waitFor("Find your server")
         snap("20 address step, \(suffix)")
-        press(.menu)
     }
 
     @MainActor
     private func failureScreen(_ suffix: String, arguments: [String]) {
         launchAndSubmit("https://" + TestServer.closedPort, arguments)
-        waitFor("Couldn")
+        waitFor(ScreenText.couldntConnect)
         snap("21 failure, \(suffix)")
     }
 

@@ -6,12 +6,18 @@ import XCTest
 class LoveseatUITestCase: XCTestCase {
     @MainActor lazy var app = XCUIApplication()
 
+    /// The device's appearance before the test, put back afterwards.
+    private var savedAppearance = XCUIDevice.Appearance.unspecified
+
     override func setUp() async throws {
         continueAfterFailure = false
+        let current = await MainActor.run { XCUIDevice.shared.appearance }
+        savedAppearance = current
     }
 
     override func tearDown() async throws {
-        await MainActor.run { XCUIDevice.shared.appearance = .dark }
+        let saved = savedAppearance
+        await MainActor.run { XCUIDevice.shared.appearance = saved }
     }
 }
 

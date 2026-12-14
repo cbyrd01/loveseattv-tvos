@@ -6,7 +6,7 @@ final class SetupFailuresUITests: LoveseatUITestCase {
     @MainActor
     func testUnreachable() {
         launchAndSubmit("https://" + TestServer.closedPort)
-        waitFor("Couldn")
+        waitFor(ScreenText.couldntConnect)
         waitFor("Can't reach your server")
         assertFocused(button("Try Again"), "Try Again")
         XCTAssertFalse(button("Change Address").exists, "no Change Address when unreachable")

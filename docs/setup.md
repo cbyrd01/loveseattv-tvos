@@ -27,12 +27,12 @@ app's `Info.plist` (`LoveseatTVUITests/PlainHTTPUITests.swift`):
 | `http://<IP address on your network>:<port>` | Connects. |
 | `http://<name>.local:<port>` | Connects. |
 
-Adding `NSAllowsLocalNetworking` changed none of these, so the app doesn't set it. tvOS applies
-App Transport Security to host names, not to IP addresses or `.local` names, so plain HTTP to a
-server on your network by IP address or `.local` name works. Plain HTTP to another host name,
-such as `http://nas.example.com`, is refused with "This Apple TV won't use that address without
-encryption."; that case wasn't run. A device may also ask for Local Network access the first time
-the app contacts a server on your network. That prompt wasn't checked in the simulator.
+Adding `NSAllowsLocalNetworking` changed none of these, so the app doesn't set it. That is what the
+simulator showed; it shares the Mac's network, so a real Apple TV may differ. Plain HTTP to a
+public-style host name, such as `http://nas.example.com`, wasn't run; the app shows "This Apple
+TV won't use that address without encryption." if tvOS blocks an address. A device may also ask
+for Local Network access the first time the app contacts a server on your network. That prompt
+wasn't checked.
 
 Leave the username and password out of the address.
 
