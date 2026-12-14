@@ -29,6 +29,14 @@ xcodebuild test -workspace LoveseatKit -scheme LoveseatKit \
 The app is `LoveseatTV.xcodeproj` (targets `LoveseatTV` and `LoveseatTVTopShelf`). It needs the
 tvOS 27 simulator runtime that ships with Xcode 27.2. Build settings live in `Config/*.xcconfig`;
 put your signing team in `Config/Local.xcconfig` (git-ignored) as `DEVELOPMENT_TEAM = <team id>`.
+Don't pick a team from the Team pop-up in Signing & Capabilities: Xcode writes it into the
+project file. The capabilities come from each target's `.entitlements` file, so Signing &
+Capabilities is for checking them, not adding them.
+
+To let Claude Code use Xcode's tools, set Xcode › Settings › Intelligence › "Allow External
+Agents to Use Xcode Tools" to While Xcode is Open, run
+`claude mcp add --transport stdio xcode -- xcrun mcpbridge` once, and keep the project open in
+Xcode ([Apple's guide](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode)).
 
 The UI tests (`LoveseatTVUITests`, XCTest because UI automation has no Swift Testing form) drive
 the setup screens and the tabs in the simulator and attach a screenshot of each state. They need
