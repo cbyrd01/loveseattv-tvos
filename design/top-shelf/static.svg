@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2320" height="720" viewBox="0 0 2320 720">
+  <title>LoveseatTV static Top Shelf image: the mark in a warm, dark room between velvet curtains</title>
+  <defs>
+    <radialGradient id="room" cx="1160" cy="280" r="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5A3440"/>
+      <stop offset="0.5" stop-color="#2A1C2E"/>
+      <stop offset="1" stop-color="#15101A"/>
+    </radialGradient>
+    <g id="curtain">
+      <rect x="-26" y="-40" width="60" height="800" rx="30" fill="#7E2639"/>
+      <rect x="26" y="-40" width="60" height="800" rx="30" fill="#962E44"/>
+      <rect x="78" y="-40" width="60" height="800" rx="30" fill="#7E2639"/>
+      <rect x="130" y="-40" width="60" height="800" rx="30" fill="#962E44"/>
+      <rect x="182" y="-40" width="60" height="800" rx="30" fill="#7E2639"/>
+    </g>
+  </defs>
+  <rect width="2320" height="720" fill="url(#room)"/>
+  <rect y="620" width="2320" height="100" fill="#120D16"/>
+  <use xlink:href="#curtain" href="#curtain"/>
+  <use xlink:href="#curtain" href="#curtain" transform="translate(2320 0) scale(-1 1)"/>
+  <!-- Mark geometry copied from design/brand/mark.svg, in its own 160 x 120 coordinates. -->
+  <g transform="translate(872 144) scale(3.6)">
+    <rect x="36" y="2" width="88" height="42" rx="12" fill="#F2B35E"/>
+    <rect x="43" y="8" width="74" height="30" rx="7" fill="#F7CB8C"/>
+    <rect x="66" y="44" width="28" height="4" rx="2" fill="#F2B35E"/>
+    <rect x="18" y="56" width="124" height="42" rx="18" fill="#962E44"/>
+    <rect x="30" y="106" width="8" height="12" rx="2" fill="#7E2639"/>
+    <rect x="122" y="106" width="8" height="12" rx="2" fill="#7E2639"/>
+    <rect x="20" y="94" width="120" height="16" rx="8" fill="#B23A52"/>
+    <rect x="4" y="70" width="34" height="40" rx="17" fill="#B23A52"/>
+    <rect x="122" y="70" width="34" height="40" rx="17" fill="#B23A52"/>
+    <rect x="33" y="65" width="46" height="39" rx="16" fill="#E46F7E"/>
+    <rect x="81" y="65" width="46" height="39" rx="16" fill="#E46F7E"/>
+  </g>
+</svg>
