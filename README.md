@@ -30,6 +30,22 @@ The app is `LoveseatTV.xcodeproj` (targets `LoveseatTV` and `LoveseatTVTopShelf`
 tvOS 27 simulator runtime that ships with Xcode 27.2. Build settings live in `Config/*.xcconfig`;
 put your signing team in `Config/Local.xcconfig` (git-ignored) as `DEVELOPMENT_TEAM = <team id>`.
 
+The UI tests (`LoveseatTVUITests`, XCTest because UI automation has no Swift Testing form) drive
+the setup screens and the tabs in the simulator and attach a screenshot of each state. They need
+the stand-in server from `LoveseatTVUITests/Support/health-server.py`:
+
+```sh
+python3 LoveseatTVUITests/Support/health-server.py --bind 0.0.0.0 --port 18080 &
+xcodebuild test -project LoveseatTV.xcodeproj -scheme LoveseatTVUITests \
+    -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' \
+    -resultBundlePath ui.xcresult
+xcrun xcresulttool export attachments --path ui.xcresult --output-path shots
+```
+
+Pass the Mac's addresses for the plain-HTTP tests as `TEST_RUNNER_TEST_SERVER_LAN=<ip>:18080`,
+`TEST_RUNNER_TEST_SERVER_MDNS=<name>.local:18080` and `TEST_RUNNER_EXPECT_HTTP=found`; without
+them those three tests fail with a message saying which to set. Stop the server when you finish.
+
 See
 [CLAUDE.md](CLAUDE.md) for the rules, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 

@@ -14,8 +14,25 @@ Type the address with or without a scheme. The app trims spaces and a trailing s
   it asks before trying `http://`.
 - `http://nas.local:8080`: plain HTTP on your home network. Anything between this Apple TV and
   the server travels unencrypted, so anyone on that network could read it. The app says "Not
-  encrypted on your network." after it connects this way. tvOS may refuse plain HTTP to some
-  addresses; the app then says so and asks for an `https://` address.
+  encrypted on your network." after it connects this way.
+
+### Which plain HTTP addresses work
+
+Tested on 2026-12-13 in the tvOS 27.2 simulator, with no App Transport Security keys in the
+app's `Info.plist` (`LoveseatTVUITests/PlainHTTPUITests.swift`):
+
+| Address | Result |
+|---|---|
+| `http://127.0.0.1:<port>` | Connects. |
+| `http://<IP address on your network>:<port>` | Connects. |
+| `http://<name>.local:<port>` | Connects. |
+
+Adding `NSAllowsLocalNetworking` changed none of these, so the app doesn't set it. tvOS applies
+App Transport Security to host names, not to IP addresses or `.local` names, so plain HTTP to a
+server on your network by IP address or `.local` name works. Plain HTTP to another host name,
+such as `http://nas.example.com`, is refused with "This Apple TV won't use that address without
+encryption."; that case wasn't run. A device may also ask for Local Network access the first time
+the app contacts a server on your network. That prompt wasn't checked in the simulator.
 
 Leave the username and password out of the address.
 
