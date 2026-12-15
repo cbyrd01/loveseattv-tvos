@@ -19,11 +19,13 @@ struct SetupRequest: Equatable {
 /// other step; on the address step it leaves the app, as the system does by default.
 struct SetupView: View {
     let setup: SetupModel
-    let notice: LocalizedStringResource?
     let onConfirm: (ServerAddress) -> Void
     /// Kept here so the text survives a failed check and Try Again.
     @State private var typed: String
     @State private var pending: SetupRequest?
+    /// Shown until the first Continue, then gone.
+    @State private var notice: LocalizedStringResource?
+    private let prefilled: Bool
 
     /// `prefill` starts the address field, for a server this Apple TV was paired with.
     init(
@@ -31,9 +33,10 @@ struct SetupView: View {
         onConfirm: @escaping (ServerAddress) -> Void
     ) {
         self.setup = setup
-        self.notice = notice
         self.onConfirm = onConfirm
+        prefilled = !prefill.isEmpty
         _typed = State(initialValue: prefill)
+        _notice = State(initialValue: notice)
     }
 
     var body: some View {
@@ -45,11 +48,13 @@ struct SetupView: View {
     @ViewBuilder private var content: some View {
         switch setup.state {
         case .enteringAddress:
-            AddressStepView(address: $typed, notice: notice, message: nil, onContinue: submit)
+            AddressStepView(
+                address: $typed, notice: notice, message: nil, prefilled: prefilled,
+                onContinue: submit)
         case .failed(.address(let error)):
             AddressStepView(
-                address: $typed, notice: notice, message: SetupMessages.text(for: .address(error)),
-                onContinue: submit)
+                address: $typed, notice: nil, message: SetupMessages.text(for: .address(error)),
+                prefilled: prefilled, onContinue: submit)
         case .checking:
             CheckingView(onCancel: cancel)
                 .onExitCommand(perform: cancel)
@@ -84,6 +89,7 @@ struct SetupView: View {
     }
 
     private func submit() {
+        notice = nil
         pending = SetupRequest(action: .submit(typed))
     }
 

@@ -60,8 +60,39 @@ struct AppSessionTests {
         let store = FakeCredentialStore(credentials)
         let session = AppSession(store: store, devices: FakeDevices(nil))
         await session.start()
-        #expect(session.state == .checking)
+        #expect(session.state == .paired(credentials, nil))
         #expect(store.current == credentials)
+    }
+
+    @Test func launchEntersPairedBeforeTheServerAnswers() async {
+        let devices = FakeDevices(.paired(device), hold: true)
+        let session = AppSession(store: FakeCredentialStore(credentials), devices: devices)
+        let launch = Task { await session.start() }
+        #expect(await devices.waitForCheck())
+        #expect(session.state == .paired(credentials, nil))
+        devices.release()
+        await launch.value
+        #expect(session.state == .paired(credentials, device))
+    }
+
+    @Test func checkingLastsOnlyTheKeychainRead() async {
+        let devices = FakeDevices(.paired(device), hold: true)
+        let session = AppSession(store: FakeCredentialStore(), devices: devices)
+        await session.start()
+        #expect(session.state == .setup(notice: nil, address: nil))
+        #expect(devices.checkCount == 0)
+    }
+
+    @Test func lateDeviceAfterForgetChangesNothing() async {
+        let store = FakeCredentialStore(credentials)
+        let devices = FakeDevices(.paired(device), hold: true)
+        let session = AppSession(store: store, devices: devices)
+        let launch = Task { await session.start() }
+        #expect(await devices.waitForCheck())
+        await session.forget()
+        devices.release()
+        await launch.value
+        #expect(session.state == .setup(notice: nil, address: nil))
     }
 
     @Test func storeErrorAtLaunchGoesToSetup() async {
@@ -161,6 +192,7 @@ struct AppSessionTests {
         await launch.value
         #expect(session.state == .paired(fresh, nil))
         #expect(store.current == fresh)
+        #expect(store.deleteCount == 0)
     }
 
     @Test func handleRevokedDropsTokenKeepsAddress() async {

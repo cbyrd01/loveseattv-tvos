@@ -11,9 +11,19 @@ public enum SetupMessages {
         "Not encrypted on your network.", bundle: #bundle,
         comment: "Shown under a found server that was reached over http://.")
 
-    public static let revoked = LocalizedStringResource(
-        "This Apple TV is no longer paired.", bundle: #bundle,
-        comment: "Shown above the address field after the server dropped this Apple TV.")
+    public static func text(for notice: AppSession.Notice) -> LocalizedStringResource {
+        switch notice {
+        case .revoked:
+            LocalizedStringResource(
+                "This Apple TV is no longer paired.", bundle: #bundle,
+                comment: "Shown above the address field after the server dropped this Apple TV.")
+        }
+    }
+
+    /// What the address field starts with: the address of a server that dropped this Apple TV.
+    public static func prefill(for address: ServerAddress?) -> String {
+        address?.url.absoluteString ?? ""
+    }
 
     public static let offerInsecure = LocalizedStringResource(
         "Your server didn't answer at its https:// address. You can use http://, but your connection won't be encrypted on your network.",

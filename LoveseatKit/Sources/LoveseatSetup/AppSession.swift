@@ -35,9 +35,11 @@ public final class AppSession {
         self.devices = devices
     }
 
-    /// Reads the Keychain and asks the server once. Only a revoked token leaves the paired
-    /// state: an unreachable or unexpected answer keeps the pairing. Does nothing unless the
-    /// session is still checking.
+    /// Reads the Keychain. With a saved pairing it enters `.paired` at once, without the device,
+    /// then asks the server once; the screen never waits on the network. Only a revoked token
+    /// leaves the paired state: an unreachable or unexpected answer keeps the pairing. An answer
+    /// applies only while the session is still paired with the credentials it asked about.
+    /// Does nothing unless the session is still checking.
     public func start() async {
         guard state == .checking else { return }
         let credentials: ServerCredentials
@@ -52,6 +54,7 @@ public final class AppSession {
             set(.setup(notice: nil, address: nil))
             return
         }
+        set(.paired(credentials, nil))
         let check: DeviceCheck
         do {
             check = try await devices.current(base: credentials.address.url, token: credentials.token)
@@ -59,13 +62,13 @@ public final class AppSession {
             // Cancelled (the view went away): stay as we are, and let the next start decide.
             return
         }
-        guard state == .checking else { return }
+        guard case .paired(let now, _) = state, now == credentials else { return }
         switch check {
         case .paired(let device): set(.paired(credentials, device))
         case .revoked:
             deleteItem()
             set(.setup(notice: .revoked, address: credentials.address))
-        case .unreachable, .unexpected: set(.paired(credentials, nil))
+        case .unreachable, .unexpected: break
         }
     }
 

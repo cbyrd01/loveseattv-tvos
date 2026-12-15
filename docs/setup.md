@@ -73,5 +73,12 @@ the date it was paired, and a Forget This Server button. Choosing it asks "Forge
 asks the server to remove the device, best effort: if the server can't be reached, remove the
 device from the server yourself. You can pair again later.
 
-If the server drops this Apple TV (you removed it there), the app returns to setup with the
-address filled in and "This Apple TV is no longer paired." above the field.
+When the app opens, it shows the paired screens at once and asks the server about this Apple TV
+in the background. If the server can't be reached at that point, Settings › Server shows "Couldn't
+reach your server when the app opened." in place of the name and date, and the pairing stays. Open
+the app again to check once more.
+
+If the server has dropped this Apple TV (you removed it there), the app returns to setup the next
+time it opens, or as soon as the server says so. The address is filled in, Continue has the focus,
+and "This Apple TV is no longer paired." shows above the description. VoiceOver reads it when the
+screen appears.

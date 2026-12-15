@@ -2,14 +2,15 @@ import LoveseatAPI
 import LoveseatSetup
 import SwiftUI
 
-/// Routes on the session: the ground colour while it checks, setup when this Apple TV isn't
-/// paired, the app when it is. Until pairing arrives, setup's "Found it" still opens the app.
+/// Routes on the session: the ground colour while it reads the Keychain, setup when this Apple TV
+/// isn't paired, the app when it is. Until pairing arrives, setup's "Found it" still opens the app.
 struct RootView: View {
-    /// Built once for the app's life: the transport owns a `URLSession` that is never invalidated.
     @State private var session: AppSession
     @State private var setup: SetupModel
     @State private var confirmed: ServerAddress?
 
+    /// Built once for the app's life, because `LoveseatTVApp` has no state that could rebuild
+    /// this view. The transport owns a `URLSession` that is never invalidated.
     init() {
         let transport = URLSessionTransport()
         _session = State(
@@ -19,7 +20,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
             switch session.state {
             case .checking:
                 Color(.ground)
@@ -33,6 +34,14 @@ struct RootView: View {
         }
         .background(Color(.ground))
         .task { await session.start() }
+        .onChange(of: session.state) { old, new in
+            // Forget and revoke always land on a fresh setup, whatever the last one showed.
+            if case .setup = new, case .setup = old { return }
+            if case .setup = new {
+                setup.edit()
+                confirmed = nil
+            }
+        }
     }
 
     @ViewBuilder
@@ -41,8 +50,8 @@ struct RootView: View {
             MainTabView(address: address, health: health, paired: nil)
         } else {
             SetupView(
-                setup: setup, prefill: address?.url.absoluteString ?? "",
-                notice: notice == .revoked ? SetupMessages.revoked : nil
+                setup: setup, prefill: SetupMessages.prefill(for: address),
+                notice: notice.map(SetupMessages.text(for:))
             ) { confirmed = $0 }
         }
     }

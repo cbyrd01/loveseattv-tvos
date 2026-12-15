@@ -6,6 +6,8 @@ import SwiftUI
 struct SetupPage<Controls: View>: View {
     let title: LocalizedStringResource
     let detail: LocalizedStringResource
+    /// Something that happened before this step, above the detail line.
+    var notice: LocalizedStringResource?
     @ViewBuilder let controls: Controls
 
     var body: some View {
@@ -13,6 +15,9 @@ struct SetupPage<Controls: View>: View {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 24) {
                     Text(title).screenTitle()
+                    if let notice {
+                        Text(notice).primaryBody()
+                    }
                     Text(detail).secondaryBody()
                 }
                 .scrollableTextFocus()
