@@ -1,20 +1,5 @@
 public import Foundation
 
-/// Why a server couldn't be reached, in terms the setup screen can act on.
-public enum Unreachable: Sendable, Equatable {
-    case timedOut
-    case cannotConnect
-    /// DNS found no host by that name, so plain HTTP would fail the same way.
-    case hostNotFound
-    case secureConnectionFailed
-    /// An HTTPS server answered with a certificate that isn't trusted.
-    case certificateRejected
-    case insecureConnectionBlocked
-    /// The address answered, but the server behind it didn't (a proxy's 502, 503 or 504).
-    case gatewayError
-    case other
-}
-
 public enum HealthCheckResult: Sendable, Equatable {
     case ready(Health)
     case unavailable(Health)
@@ -27,7 +12,7 @@ public enum HealthCheckResult: Sendable, Equatable {
 /// Asks a server's `GET /health` whether it is a usable LoveseatTV server. Sends no credentials.
 public struct HealthChecker: Sendable {
     /// The largest `/health` body decoded, in bytes.
-    static let maxBodyBytes = 65_536
+    static let maxBodyBytes = JSONExchange.maxBodyBytes
 
     private let transport: any HTTPTransport
     private let requirement: ServerRequirement
@@ -40,19 +25,9 @@ public struct HealthChecker: Sendable {
     /// Throws `CancellationError` when the task or the request was cancelled; the result never
     /// reports that as unreachable.
     public func check(_ base: URL) async throws(CancellationError) -> HealthCheckResult {
-        var request = URLRequest(
-            url: base.appending(path: "health"), timeoutInterval: URLSessionTransport.deadline)
-        request.httpMethod = "GET"
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        do {
-            let (data, response) = try await transport.send(request, maxBytes: Self.maxBodyBytes)
-            return classify(data: data, status: response.statusCode)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch {
-            return .unreachable(Self.unreachable(for: error))
+        switch try await transport.exchange(base.appending(path: "health"), method: "GET") {
+        case .success(let (data, response)): classify(data: data, status: response.statusCode)
+        case .failure(let unreachable): .unreachable(unreachable)
         }
     }
 
@@ -71,20 +46,5 @@ public struct HealthChecker: Sendable {
             return .incompatible(health)
         }
         return .ready(health)
-    }
-
-    private static func unreachable(for error: any Error) -> Unreachable {
-        guard let error = error as? URLError else { return .other }
-        switch error.code {
-        case .timedOut: return .timedOut
-        case .cannotFindHost, .dnsLookupFailed: return .hostNotFound
-        case .cannotConnectToHost, .notConnectedToInternet: return .cannotConnect
-        case .secureConnectionFailed: return .secureConnectionFailed
-        case .serverCertificateUntrusted, .serverCertificateHasBadDate,
-            .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
-            return .certificateRejected
-        case .appTransportSecurityRequiresSecureConnection: return .insecureConnectionBlocked
-        default: return .other
-        }
     }
 }

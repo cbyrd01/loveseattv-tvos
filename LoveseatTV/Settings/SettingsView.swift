@@ -20,7 +20,8 @@ struct SettingsView: View {
     }
 
     let address: ServerAddress
-    let health: Health
+    let health: Health?
+    let paired: PairedServer?
     @State private var selection: Pane = .server
     @FocusState private var focusedPane: Pane?
 
@@ -69,7 +70,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var detail: some View {
         switch selection {
-        case .server: ServerSettingsView(address: address, health: health)
+        case .server: ServerSettingsView(address: address, health: health, paired: paired)
         case .profile: ProfileSettingsView()
         case .about: AboutView()
         }
@@ -79,7 +80,9 @@ struct SettingsView: View {
 /// Read-only rows, focusable so the remote can move into the pane.
 private struct ServerSettingsView: View {
     let address: ServerAddress
-    let health: Health
+    let health: Health?
+    let paired: PairedServer?
+    @State private var confirmingForget = false
 
     var body: some View {
         ScrollView {
@@ -93,15 +96,55 @@ private struct ServerSettingsView: View {
             row {
                 LabeledContent("Address") { Text(verbatim: address.url.absoluteString) }
             }
-            row {
-                LabeledContent("Version") {
-                    Text(verbatim: SetupMessages.displayVersion(health.version)).lineLimit(1)
+            if let health {
+                row {
+                    LabeledContent("Version") {
+                        Text(verbatim: SetupMessages.displayVersion(health.version)).lineLimit(1)
+                    }
                 }
             }
             if !address.isEncrypted {
                 row { Text(SetupMessages.notEncrypted) }
             }
+            if let paired {
+                pairedRows(paired)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func pairedRows(_ paired: PairedServer) -> some View {
+        switch paired.device {
+        case .known(let device):
+            row {
+                LabeledContent("Name") {
+                    Text(verbatim: SetupMessages.displayName(device.name) ?? String(localized: "Unknown"))
+                        .lineLimit(1)
+                }
+            }
+            row {
+                LabeledContent("Paired") {
+                    Text(device.pairedAt, format: .dateTime.day().month().year())
+                }
+            }
+        case .checking:
+            row { Text("Checking your server…").secondaryBody() }
+        case .unreachable:
+            row { Text("Couldn't reach your server when the app opened.").secondaryBody() }
+        case .unexpected:
+            row {
+                Text("Your server answered in a way this app doesn't understand.").secondaryBody()
+            }
+        }
+        Button("Forget This Server", role: .destructive) { confirmingForget = true }
+            .confirmationDialog(
+                "Forget this server?", isPresented: $confirmingForget, titleVisibility: .visible
+            ) {
+                Button("Forget", role: .destructive) { Task { await paired.forget() } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This Apple TV will stop using it. You can pair it again later.")
+            }
     }
 
     private func row(@ViewBuilder _ content: () -> some View) -> some View {

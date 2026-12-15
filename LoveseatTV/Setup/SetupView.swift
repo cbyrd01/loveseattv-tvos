@@ -21,8 +21,24 @@ struct SetupView: View {
     let setup: SetupModel
     let onConfirm: (ServerAddress) -> Void
     /// Kept here so the text survives a failed check and Try Again.
-    @State private var typed = ""
+    @State private var typed: String
     @State private var pending: SetupRequest?
+    /// Shown until the first Continue, then gone.
+    @State private var notice: LocalizedStringResource?
+    private let prefilled: Bool
+
+    /// `address` starts the address field, for a server this Apple TV was paired with, and
+    /// `notice` says why.
+    init(
+        setup: SetupModel, address: ServerAddress? = nil, notice: AppSession.Notice? = nil,
+        onConfirm: @escaping (ServerAddress) -> Void
+    ) {
+        self.setup = setup
+        self.onConfirm = onConfirm
+        prefilled = address != nil
+        _typed = State(initialValue: address?.url.absoluteString ?? "")
+        _notice = State(initialValue: notice.map(SetupMessages.text(for:)))
+    }
 
     var body: some View {
         content
@@ -32,12 +48,10 @@ struct SetupView: View {
 
     @ViewBuilder private var content: some View {
         switch setup.state {
-        case .enteringAddress:
-            AddressStepView(address: $typed, message: nil, onContinue: submit)
-        case .failed(.address(let error)):
+        case .enteringAddress, .failed(.address):
             AddressStepView(
-                address: $typed, message: SetupMessages.text(for: .address(error)),
-                onContinue: submit)
+                address: $typed, notice: notice, message: addressMessage,
+                prefilled: prefilled && addressMessage == nil, onContinue: submit)
         case .checking:
             CheckingView(onCancel: cancel)
                 .onExitCommand(perform: cancel)
@@ -50,6 +64,12 @@ struct SetupView: View {
         case .failed(let failure):
             result(.failed(failure))
         }
+    }
+
+    /// What was wrong with the last address typed, if it didn't parse.
+    private var addressMessage: LocalizedStringResource? {
+        guard case .failed(.address(let error)) = setup.state else { return nil }
+        return SetupMessages.text(for: .address(error))
     }
 
     private func result(_ result: CheckResultView.Result, accept: @escaping () -> Void = {})
@@ -72,6 +92,7 @@ struct SetupView: View {
     }
 
     private func submit() {
+        notice = nil
         pending = SetupRequest(action: .submit(typed))
     }
 

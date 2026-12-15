@@ -6,10 +6,21 @@ import LoveseatAPI
 public enum SetupMessages {
     /// The most characters of a server's version shown on screen. The server is untrusted.
     static let maxVersionLength = 32
+    /// The most characters of a device name shown on screen. The server is untrusted.
+    static let maxNameLength = 64
 
     public static let notEncrypted = LocalizedStringResource(
         "Not encrypted on your network.", bundle: #bundle,
         comment: "Shown under a found server that was reached over http://.")
+
+    public static func text(for notice: AppSession.Notice) -> LocalizedStringResource {
+        switch notice {
+        case .revoked:
+            LocalizedStringResource(
+                "This Apple TV is no longer paired.", bundle: #bundle,
+                comment: "Shown above the address field after the server dropped this Apple TV.")
+        }
+    }
 
     public static let offerInsecure = LocalizedStringResource(
         "Your server didn't answer at its https:// address. You can use http://, but your connection won't be encrypted on your network.",
@@ -161,9 +172,40 @@ public enum SetupMessages {
 
     /// A server's version trimmed for the screen.
     public static func displayVersion(_ version: String) -> String {
-        let kept = String(String.UnicodeScalarView(version.unicodeScalars.filter(isVersionScalar)))
-        if kept.isEmpty { return "?" }
-        return kept.count > maxVersionLength ? String(kept.prefix(maxVersionLength)) + "…" : kept
+        let (text, cut) = sanitise(version, keeping: isVersionScalar, limit: maxVersionLength)
+        if text.isEmpty { return "?" }
+        return cut ? text + "…" : text
+    }
+
+    /// A server-supplied device name trimmed for the screen: control, format (bidi, zero-width)
+    /// and line-separator characters dropped, whitespace trimmed, capped at `maxNameLength`.
+    /// Nil when nothing is left.
+    public static func displayName(_ name: String) -> String? {
+        let text = sanitise(name, keeping: isNameScalar, limit: maxNameLength).text
+        return text.isEmpty ? nil : text
+    }
+
+    /// The scalars of untrusted `text` that pass `keeping`, trimmed of whitespace and capped at
+    /// `limit` characters and at four times `limit` scalars, so a letter with thousands of
+    /// combining marks can't pass. `cut` says the cap shortened it.
+    private static func sanitise(
+        _ text: String, keeping: (Unicode.Scalar) -> Bool, limit: Int
+    ) -> (text: String, cut: Bool) {
+        let scalarLimit = 4 * limit
+        let kept = Array(text.unicodeScalars.lazy.filter(keeping).prefix(scalarLimit + 1))
+        let capped = String(String.UnicodeScalarView(kept.prefix(scalarLimit)))
+            .trimmingCharacters(in: .whitespaces)
+        let cut = kept.count > scalarLimit || capped.count > limit
+        return (String(capped.prefix(limit)), cut)
+    }
+
+    private static func isNameScalar(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .privateUse,
+            .unassigned:
+            false
+        default: true
+        }
     }
 
     /// The characters a semantic version uses: ASCII letters and digits, `.`, `-`, `+` and `_`.

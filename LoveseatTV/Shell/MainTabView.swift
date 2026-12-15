@@ -5,7 +5,9 @@ import SwiftUI
 /// The top bar: five tabs, search, and Settings at the trailing end beside search.
 struct MainTabView: View {
     let address: ServerAddress
-    let health: Health
+    /// Nil until the server has been checked in this launch.
+    let health: Health?
+    let paired: PairedServer?
 
     var body: some View {
         TabView {
@@ -29,7 +31,7 @@ struct MainTabView: View {
                 PlaceholderView(title: "Search", line: "Search for movies and shows goes here.")
             }
             Tab {
-                SettingsView(address: address, health: health)
+                SettingsView(address: address, health: health, paired: paired)
             } label: {
                 Label("Settings", systemImage: "gearshape.fill")
                     .labelStyle(.iconOnly)

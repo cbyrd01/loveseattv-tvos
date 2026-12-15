@@ -134,6 +134,22 @@ struct SetupMessagesTests {
         #expect(SetupMessages.displayVersion("\n\u{202E}") == "?")
     }
 
+    @Test func displayNameStripsControlsAndBidiTrimsAndCaps() {
+        #expect(SetupMessages.displayName("Living Room") == "Living Room")
+        #expect(SetupMessages.displayName("  Den\n\u{202E}\u{0007} ") == "Den")
+        #expect(SetupMessages.displayName("Caf\u{00E9} \u{1F4FA}") == "Caf\u{00E9} \u{1F4FA}")
+        #expect(SetupMessages.displayName("") == nil)
+        #expect(SetupMessages.displayName(" \n\u{200B}\u{202E} ") == nil)
+        let long = String(repeating: "a", count: 70_000)
+        #expect(SetupMessages.displayName(long)?.count == SetupMessages.maxNameLength)
+    }
+
+    @Test func displayNameCapsScalarsSoCombiningMarksCannotPass() throws {
+        let stacked = "a" + String(repeating: "\u{0301}", count: 5_000)
+        let shown = try #require(SetupMessages.displayName(stacked))
+        #expect(shown.unicodeScalars.count <= 4 * SetupMessages.maxNameLength)
+    }
+
     /// `#bundle` names the package's resource bundle by URL, so lookups don't depend on the bundle
     /// the toolchain picks for a bare literal.
     private func inPackageBundle(_ resource: LocalizedStringResource) -> Bool {
@@ -210,5 +226,9 @@ struct SetupMessagesTests {
         #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.certificateRejected))))
         #expect(!SetupMessages.prefersChangeAddress(for: .check(nas, .unreachable(.timedOut))))
         #expect(!SetupMessages.prefersChangeAddress(for: .address(.invalid)))
+    }
+
+    @Test func revokedNoticeText() {
+        #expect(text(SetupMessages.text(for: .revoked)) == "This Apple TV is no longer paired.")
     }
 }

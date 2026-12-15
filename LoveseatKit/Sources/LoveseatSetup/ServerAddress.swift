@@ -10,6 +10,20 @@ public struct ServerAddress: Sendable, Equatable {
     var isTailscale: Bool { url.host()?.lowercased().hasSuffix(".ts.net") ?? false }
 }
 
+extension ServerAddress {
+    /// Reads back an address written with `url.absoluteString`: the one `AddressParser` gives for
+    /// `stored` when its URL prints as exactly `stored`. So `stored` must already carry a scheme
+    /// and be normalised (lowercase authority, path ending in `/`).
+    public init?(stored: String) {
+        guard
+            let match = try? AddressParser.candidates(from: stored).first(where: {
+                $0.url.absoluteString == stored
+            })
+        else { return nil }
+        self = match
+    }
+}
+
 public enum AddressError: Error, Sendable, Equatable {
     case empty, unsupportedScheme, credentialsNotAllowed, invalid
     /// `http` or `https` followed by `:` or `/` without `://`, such as `http//host`.
