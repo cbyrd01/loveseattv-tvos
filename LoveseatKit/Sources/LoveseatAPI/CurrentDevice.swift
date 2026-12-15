@@ -12,13 +12,12 @@ public struct CurrentDevice: Decodable, Sendable, Equatable {
         let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         decoder.dateDecodingStrategy = .custom { decoder in
             let text = try decoder.singleValueContainer().decode(String.self)
-            let date = try style.parse(text)
             // The parser accepts a missing fraction; the contract has exactly milliseconds.
-            guard style.format(date) == text else {
+            guard text.wholeMatch(of: /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/) != nil else {
                 throw DecodingError.dataCorrupted(
                     .init(codingPath: decoder.codingPath, debugDescription: "pairedAt needs milliseconds"))
             }
-            return date
+            return try style.parse(text)
         }
         return try decoder.decode(CurrentDevice.self, from: data)
     }
