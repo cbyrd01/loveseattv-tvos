@@ -8,6 +8,26 @@ public struct ServerAddress: Sendable, Equatable {
     /// Whether the host is a Tailscale name (`.ts.net`), which App Transport Security blocks over
     /// plain HTTP.
     var isTailscale: Bool { url.host()?.lowercased().hasSuffix(".ts.net") ?? false }
+
+}
+
+extension ServerAddress {
+    /// Reads back an address written with `url.absoluteString`. Accepts only what `AddressParser`
+    /// produces: an absolute `http` or `https` URL with a host, no user info, query or fragment,
+    /// a lowercase authority and a path ending in `/`.
+    public init?(stored: String) {
+        guard
+            let components = URLComponents(string: stored),
+            let scheme = components.scheme, scheme == "http" || scheme == "https",
+            let host = components.host, !host.isEmpty,
+            components.user == nil, components.password == nil,
+            components.query == nil, components.fragment == nil,
+            components.path.hasSuffix("/"),
+            let url = components.url,
+            url.absoluteString == stored
+        else { return nil }
+        self.init(url: url)
+    }
 }
 
 public enum AddressError: Error, Sendable, Equatable {
