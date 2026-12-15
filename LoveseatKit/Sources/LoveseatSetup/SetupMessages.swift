@@ -22,11 +22,6 @@ public enum SetupMessages {
         }
     }
 
-    /// What the address field starts with: the address of a server that dropped this Apple TV.
-    public static func prefill(for address: ServerAddress?) -> String {
-        address?.url.absoluteString ?? ""
-    }
-
     public static let offerInsecure = LocalizedStringResource(
         "Your server didn't answer at its https:// address. You can use http://, but your connection won't be encrypted on your network.",
         bundle: #bundle,

@@ -231,10 +231,4 @@ struct SetupMessagesTests {
     @Test func revokedNoticeText() {
         #expect(text(SetupMessages.text(for: .revoked)) == "This Apple TV is no longer paired.")
     }
-
-    @Test func prefillIsTheAddressOrEmpty() throws {
-        let known = try #require(ServerAddress(stored: "https://nas.local:8080/"))
-        #expect(SetupMessages.prefill(for: known) == "https://nas.local:8080/")
-        #expect(SetupMessages.prefill(for: nil) == "")
-    }
 }
