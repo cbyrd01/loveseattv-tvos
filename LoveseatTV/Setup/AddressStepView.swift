@@ -3,6 +3,7 @@ import SwiftUI
 /// Asks for the server's address, with what went wrong with the last one, if anything.
 struct AddressStepView: View {
     @Binding var address: String
+    let notice: LocalizedStringResource?
     let message: LocalizedStringResource?
     let onContinue: () -> Void
     @FocusState private var fieldFocused: Bool
@@ -15,6 +16,9 @@ struct AddressStepView: View {
             title: "Find your server",
             detail: "Enter the address of your LoveseatTV server, such as nas.local:8080."
         ) {
+            if let notice {
+                Text(notice).secondaryBody()
+            }
             field
             if let message {
                 Text(message).secondaryBody()

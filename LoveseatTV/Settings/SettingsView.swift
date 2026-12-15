@@ -20,7 +20,8 @@ struct SettingsView: View {
     }
 
     let address: ServerAddress
-    let health: Health
+    let health: Health?
+    let paired: PairedServer?
     @State private var selection: Pane = .server
     @FocusState private var focusedPane: Pane?
 
@@ -69,7 +70,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var detail: some View {
         switch selection {
-        case .server: ServerSettingsView(address: address, health: health)
+        case .server: ServerSettingsView(address: address, health: health, paired: paired)
         case .profile: ProfileSettingsView()
         case .about: AboutView()
         }
@@ -79,7 +80,9 @@ struct SettingsView: View {
 /// Read-only rows, focusable so the remote can move into the pane.
 private struct ServerSettingsView: View {
     let address: ServerAddress
-    let health: Health
+    let health: Health?
+    let paired: PairedServer?
+    @State private var confirmingForget = false
 
     var body: some View {
         ScrollView {
@@ -93,15 +96,47 @@ private struct ServerSettingsView: View {
             row {
                 LabeledContent("Address") { Text(verbatim: address.url.absoluteString) }
             }
-            row {
-                LabeledContent("Version") {
-                    Text(verbatim: SetupMessages.displayVersion(health.version)).lineLimit(1)
+            if let health {
+                row {
+                    LabeledContent("Version") {
+                        Text(verbatim: SetupMessages.displayVersion(health.version)).lineLimit(1)
+                    }
                 }
             }
             if !address.isEncrypted {
                 row { Text(SetupMessages.notEncrypted) }
             }
+            if let paired {
+                pairedRows(paired)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func pairedRows(_ paired: PairedServer) -> some View {
+        row {
+            LabeledContent("Name") {
+                if let device = paired.device {
+                    Text(verbatim: device.name).lineLimit(1)
+                } else {
+                    Text("Unknown")
+                }
+            }
+        }
+        if let device = paired.device {
+            row {
+                LabeledContent("Paired") {
+                    Text(device.pairedAt, format: .dateTime.day().month().year())
+                }
+            }
+        }
+        Button("Forget This Server", role: .destructive) { confirmingForget = true }
+            .confirmationDialog("Forget this server?", isPresented: $confirmingForget) {
+                Button("Forget", role: .destructive) { Task { await paired.forget() } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This Apple TV will stop using it. You can pair it again later.")
+            }
     }
 
     private func row(@ViewBuilder _ content: () -> some View) -> some View {

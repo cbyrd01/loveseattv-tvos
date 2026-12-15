@@ -19,10 +19,22 @@ struct SetupRequest: Equatable {
 /// other step; on the address step it leaves the app, as the system does by default.
 struct SetupView: View {
     let setup: SetupModel
+    let notice: LocalizedStringResource?
     let onConfirm: (ServerAddress) -> Void
     /// Kept here so the text survives a failed check and Try Again.
-    @State private var typed = ""
+    @State private var typed: String
     @State private var pending: SetupRequest?
+
+    /// `prefill` starts the address field, for a server this Apple TV was paired with.
+    init(
+        setup: SetupModel, prefill: String = "", notice: LocalizedStringResource? = nil,
+        onConfirm: @escaping (ServerAddress) -> Void
+    ) {
+        self.setup = setup
+        self.notice = notice
+        self.onConfirm = onConfirm
+        _typed = State(initialValue: prefill)
+    }
 
     var body: some View {
         content
@@ -33,10 +45,10 @@ struct SetupView: View {
     @ViewBuilder private var content: some View {
         switch setup.state {
         case .enteringAddress:
-            AddressStepView(address: $typed, message: nil, onContinue: submit)
+            AddressStepView(address: $typed, notice: notice, message: nil, onContinue: submit)
         case .failed(.address(let error)):
             AddressStepView(
-                address: $typed, message: SetupMessages.text(for: .address(error)),
+                address: $typed, notice: notice, message: SetupMessages.text(for: .address(error)),
                 onContinue: submit)
         case .checking:
             CheckingView(onCancel: cancel)

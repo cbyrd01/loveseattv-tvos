@@ -64,3 +64,14 @@ If HTTPS can't connect, times out or fails to set up a secure connection, and th
 scheme, the app asks "Use HTTP?" and waits for your answer. It never switches to HTTP by itself.
 It doesn't offer HTTP when no host has that name, after a certificate problem, a gateway error
 or an unclassified error, or for a `.ts.net` address (tvOS blocks plain HTTP to it).
+
+## Forget This Server
+
+Arrives with pairing. Once this Apple TV is paired, Settings › Server shows the device's name and
+the date it was paired, and a Forget This Server button. Choosing it asks "Forget this server?"
+(Forget or Cancel). Forget deletes the pairing from this Apple TV's Keychain, returns to setup and
+asks the server to remove the device, best effort: if the server can't be reached, remove the
+device from the server yourself. You can pair again later.
+
+If the server drops this Apple TV (you removed it there), the app returns to setup with the
+address filled in and "This Apple TV is no longer paired." above the field.
