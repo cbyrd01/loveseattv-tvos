@@ -11,21 +11,16 @@ public struct ServerAddress: Sendable, Equatable {
 }
 
 extension ServerAddress {
-    /// Reads back an address written with `url.absoluteString`. Accepts only what `AddressParser`
-    /// produces: an absolute `http` or `https` URL with a host, no user info, query or fragment,
-    /// a lowercase authority and a path ending in `/`.
+    /// Reads back an address written with `url.absoluteString`: the one `AddressParser` gives for
+    /// `stored` when its URL prints as exactly `stored`. So `stored` must already carry a scheme
+    /// and be normalised (lowercase authority, path ending in `/`).
     public init?(stored: String) {
         guard
-            let components = URLComponents(string: stored),
-            let scheme = components.scheme, scheme == "http" || scheme == "https",
-            let host = components.host, !host.isEmpty,
-            components.user == nil, components.password == nil,
-            components.query == nil, components.fragment == nil,
-            components.path.hasSuffix("/"),
-            let url = components.url,
-            url.absoluteString == stored
+            let match = try? AddressParser.candidates(from: stored).first(where: {
+                $0.url.absoluteString == stored
+            })
         else { return nil }
-        self.init(url: url)
+        self = match
     }
 }
 

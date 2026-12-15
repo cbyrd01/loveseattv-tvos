@@ -68,9 +68,7 @@ public final class AppSession {
         guard case .paired(let now, _) = state, now == credentials else { return }
         switch check {
         case .paired(let device): set(.paired(credentials, .known(device)))
-        case .revoked:
-            deleteItem()
-            set(.setup(notice: .revoked, address: credentials.address))
+        case .revoked: handleRevoked()
         case .unreachable: set(.paired(credentials, .unreachable))
         case .unexpected: set(.paired(credentials, .unexpected))
         }

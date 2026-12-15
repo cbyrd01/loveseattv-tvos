@@ -144,6 +144,12 @@ struct SetupMessagesTests {
         #expect(SetupMessages.displayName(long)?.count == SetupMessages.maxNameLength)
     }
 
+    @Test func displayNameCapsScalarsSoCombiningMarksCannotPass() throws {
+        let stacked = "a" + String(repeating: "\u{0301}", count: 5_000)
+        let shown = try #require(SetupMessages.displayName(stacked))
+        #expect(shown.unicodeScalars.count <= 4 * SetupMessages.maxNameLength)
+    }
+
     /// `#bundle` names the package's resource bundle by URL, so lookups don't depend on the bundle
     /// the toolchain picks for a bare literal.
     private func inPackageBundle(_ resource: LocalizedStringResource) -> Bool {
