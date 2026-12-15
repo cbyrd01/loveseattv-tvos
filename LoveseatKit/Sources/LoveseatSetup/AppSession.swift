@@ -48,7 +48,7 @@ public final class AppSession {
             }
             credentials = found
         } catch {
-            Self.log.error("credential load failed")
+            Self.log.error("credential load failed: \(Self.status(of: error), privacy: .public)")
             set(.setup(notice: nil, address: nil))
             return
         }
@@ -75,13 +75,14 @@ public final class AppSession {
         set(.paired(credentials, device))
     }
 
-    /// Tells the server to forget this device (best effort), deletes the Keychain item and
-    /// returns to setup, even if the server was unreachable or the delete failed.
+    /// Deletes the Keychain item and returns to setup (even if the delete failed), then tells
+    /// the server to forget this device, best effort. Leaving `.paired` first means a second
+    /// call during the server round trip does nothing. Does nothing outside `.paired`.
     public func forget() async {
         guard case .paired(let credentials, _) = state else { return }
-        await devices.forget(base: credentials.address.url, token: credentials.token)
         deleteItem()
         set(.setup(notice: nil, address: nil))
+        await devices.forget(base: credentials.address.url, token: credentials.token)
     }
 
     /// The server rejected the token mid-session: drop it, keep the address for setup.
@@ -96,8 +97,13 @@ public final class AppSession {
         do {
             try store.delete()
         } catch {
-            Self.log.error("credential delete failed")
+            Self.log.error("credential delete failed: \(Self.status(of: error), privacy: .public)")
         }
+    }
+
+    /// The Keychain's `OSStatus`, or 0 for any other error. Safe to log.
+    private static func status(of error: any Error) -> Int32 {
+        (error as? KeychainError)?.status ?? 0
     }
 
     private func set(_ newState: State) {

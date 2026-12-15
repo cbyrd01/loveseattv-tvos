@@ -103,16 +103,63 @@ struct AppSessionTests {
         await session.start()
         await session.forget()
         #expect(devices.forgetCount == 1)
+        #expect(devices.forgetCalls.first?.base == credentials.address.url)
+        #expect(devices.forgetCalls.first?.token == credentials.token)
         #expect(store.current == nil)
         #expect(session.state == .setup(notice: nil, address: nil))
     }
 
     @Test func forgetStillLeavesWhenDeleteFails() async {
         let store = FakeCredentialStore(credentials, failDelete: true)
-        let session = AppSession(store: store, devices: FakeDevices(.paired(device)))
+        let devices = FakeDevices(.paired(device))
+        let session = AppSession(store: store, devices: devices)
         await session.start()
         await session.forget()
+        #expect(store.deleteCount == 1)
+        #expect(devices.forgetCount == 1)
         #expect(session.state == .setup(notice: nil, address: nil))
+    }
+
+    @Test func forgetOutsidePairedDoesNothing() async {
+        let store = FakeCredentialStore()
+        let devices = FakeDevices(.unexpected)
+        let session = AppSession(store: store, devices: devices)
+        await session.forget()
+        #expect(session.state == .checking)
+        #expect(store.deleteCount == 0)
+        #expect(devices.forgetCount == 0)
+    }
+
+    @Test func forgetLeavesPairedBeforeTheServerCallSoASecondOneDoesNothing() async {
+        let store = FakeCredentialStore(credentials)
+        let devices = FakeDevices(.paired(device), holdForget: true)
+        let session = AppSession(store: store, devices: devices)
+        await session.start()
+        let first = Task { await session.forget() }
+        #expect(await devices.waitForForget())
+        #expect(session.state == .setup(notice: nil, address: nil))
+        #expect(store.current == nil)
+        await session.forget()
+        devices.release()
+        await first.value
+        #expect(devices.forgetCount == 1)
+        #expect(store.deleteCount == 1)
+    }
+
+    @Test func pairingDuringTheLaunchCheckWinsOverALateRevoked() async throws {
+        let old = credentials
+        let store = FakeCredentialStore(old)
+        let devices = FakeDevices(.revoked, hold: true)
+        let session = AppSession(store: store, devices: devices)
+        let launch = Task { await session.start() }
+        #expect(await devices.waitForCheck())
+        let address = try #require(ServerAddress(stored: "https://other.local/"))
+        let fresh = ServerCredentials(address: address, token: "new-token")
+        try session.didPair(fresh, device: nil)
+        devices.release()
+        await launch.value
+        #expect(session.state == .paired(fresh, nil))
+        #expect(store.current == fresh)
     }
 
     @Test func handleRevokedDropsTokenKeepsAddress() async {
