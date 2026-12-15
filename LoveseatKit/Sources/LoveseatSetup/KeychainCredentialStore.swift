@@ -59,11 +59,16 @@ public struct KeychainCredentialStore: CredentialStore {
         return credentials
     }
 
+    /// Updates the item in place, so a failed write keeps the old credentials; adds it when
+    /// there is none yet.
     public func save(_ credentials: ServerCredentials) throws {
-        try delete()
-        let item = Self.baseQuery().merging(Self.attributes(for: credentials)) { _, new in new }
-        let status = SecItemAdd(item as CFDictionary, nil)
-        guard status == errSecSuccess else { throw KeychainError(status: status) }
+        let attributes = Self.attributes(for: credentials)
+        let updated = SecItemUpdate(Self.baseQuery() as CFDictionary, attributes as CFDictionary)
+        if updated == errSecSuccess { return }
+        guard updated == errSecItemNotFound else { throw KeychainError(status: updated) }
+        let item = Self.baseQuery().merging(attributes) { _, new in new }
+        let added = SecItemAdd(item as CFDictionary, nil)
+        guard added == errSecSuccess else { throw KeychainError(status: added) }
     }
 
     public func delete() throws {

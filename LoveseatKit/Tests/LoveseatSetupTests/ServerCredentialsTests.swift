@@ -31,6 +31,25 @@ struct ServerCredentialsTests {
         #expect(!"\(credentials)".contains("secret-token"))
     }
 
+    @Test("The debug description, a mirror and dump all hide the token")
+    func debugDescriptionHidesToken() throws {
+        let credentials = ServerCredentials(
+            address: try address("https://nas.local/"), token: "secret-token")
+        #expect(credentials.debugDescription == "ServerCredentials(redacted)")
+        var dumped = ""
+        // swiftlint:disable:next no_print // dump writes to a string here, not stdout
+        dump(credentials, to: &dumped)
+        #expect(!dumped.contains("secret-token"))
+        #expect(!dumped.contains("nas.local"))
+    }
+
+    @Test("The mirror has no children")
+    func mirrorHasNoChildren() throws {
+        let credentials = ServerCredentials(
+            address: try address("https://nas.local/"), token: "secret-token")
+        #expect(Mirror(reflecting: credentials).children.isEmpty)
+    }
+
     @Test("A readable item gives its credentials")
     func readableItem() throws {
         let credentials = KeychainCredentialStore.credentials(
