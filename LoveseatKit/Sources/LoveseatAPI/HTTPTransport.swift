@@ -8,7 +8,8 @@ public protocol HTTPTransport: Sendable {
 
 /// The production transport, backed by a `URLSession`. By default it owns an ephemeral session
 /// with a total deadline of `deadline`, reads at most one byte past the caller's cap and
-/// refuses a redirect to another origin.
+/// refuses a redirect to another origin. `send` is `@concurrent`, so the read loop runs off the
+/// caller's actor.
 public struct URLSessionTransport: HTTPTransport {
     /// The longest any request may take, in seconds.
     public static let deadline: TimeInterval = 10
@@ -41,6 +42,7 @@ public struct URLSessionTransport: HTTPTransport {
         return [scheme, url.host()?.lowercased(), (url.port ?? defaultPort).map(String.init)]
     }
 
+    @concurrent
     public func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse) {
         let (bytes, response) = try await session.bytes(for: request, delegate: RedirectGuard())
         guard let http = response as? HTTPURLResponse else {
