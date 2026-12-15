@@ -58,6 +58,12 @@ public final class AppSession {
             return
         }
         set(.paired(credentials, .checking))
+        await checkDevice(credentials)
+    }
+
+    /// Asks the server about the paired token and records the answer, only while the session is
+    /// still paired with these credentials.
+    private func checkDevice(_ credentials: ServerCredentials) async {
         let check: DeviceCheck
         do {
             check = try await devices.current(base: credentials.address.url, token: credentials.token)
@@ -74,10 +80,16 @@ public final class AppSession {
         }
     }
 
-    /// Saves the credentials a pairing produced, then enters the paired state.
-    public func didPair(_ credentials: ServerCredentials, device: CurrentDevice?) throws {
+    /// Saves the credentials a pairing produced, then enters the paired state. Without a device
+    /// from the pairing, asks the server once, as `start()` does.
+    public func didPair(_ credentials: ServerCredentials, device: CurrentDevice?) async throws {
         try store.save(credentials)
-        set(.paired(credentials, device.map { .known($0) } ?? .checking))
+        guard let device else {
+            set(.paired(credentials, .checking))
+            await checkDevice(credentials)
+            return
+        }
+        set(.paired(credentials, .known(device)))
     }
 
     /// Deletes the Keychain item and returns to setup (even if the delete failed), then tells

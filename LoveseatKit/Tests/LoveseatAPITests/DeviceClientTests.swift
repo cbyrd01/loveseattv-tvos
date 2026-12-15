@@ -61,6 +61,12 @@ struct DeviceClientTests {
         #expect(try await current(transport) == .unexpected)
     }
 
+    @Test("Gateway statuses are unreachable", arguments: [502, 503, 504])
+    func gatewayStatusIsUnreachable(status: Int) async throws {
+        let transport = FakeTransport(status: status, body: "<html>down</html>")
+        #expect(try await current(transport) == .unreachable(.gatewayError))
+    }
+
     @Test func connectionErrorIsUnreachable() async throws {
         let transport = FakeTransport(.failure(URLError(.cannotConnectToHost)))
         #expect(try await current(transport) == .unreachable(.cannotConnect))

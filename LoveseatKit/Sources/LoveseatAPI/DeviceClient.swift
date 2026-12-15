@@ -46,6 +46,9 @@ public struct DeviceClient: Sendable {
             return (try? CurrentDevice.decode(data)).map(DeviceCheck.paired) ?? .unexpected
         case 401:
             return isUnauthorizedProblem(data: data, response: response) ? .revoked : .unexpected
+        case 502, 503, 504:
+            // The device endpoint has no health JSON, so any 503 is a proxy or gateway answering.
+            return .unreachable(.gatewayError)
         default:
             return .unexpected
         }

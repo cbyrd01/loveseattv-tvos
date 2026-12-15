@@ -98,18 +98,28 @@ struct AppSessionTests {
         #expect(session.state == .setup(notice: nil, address: nil))
     }
 
-    @Test func didPairSavesAndEnters() throws {
+    @Test func didPairSavesAndEnters() async throws {
         let store = FakeCredentialStore()
-        let session = AppSession(store: store, devices: FakeDevices(.unexpected))
-        try session.didPair(credentials, device: device)
+        let devices = FakeDevices(.unexpected)
+        let session = AppSession(store: store, devices: devices)
+        try await session.didPair(credentials, device: device)
+        #expect(devices.checkCount == 0)
         #expect(store.current == credentials)
         #expect(session.state == .paired(credentials, .known(device)))
     }
 
-    @Test func didPairWithoutADeviceIsChecking() throws {
-        let session = AppSession(store: FakeCredentialStore(), devices: FakeDevices(.unexpected))
-        try session.didPair(credentials, device: nil)
-        #expect(session.state == .paired(credentials, .checking))
+    @Test(
+        "didPair without a device asks the server once and records the answer",
+        arguments: [
+            (DeviceCheck.paired(Fixtures.device), DeviceStatus.known(Fixtures.device)),
+            (DeviceCheck.unreachable(.timedOut), DeviceStatus.unreachable),
+        ])
+    func didPairWithoutADeviceAsksTheServer(answer: DeviceCheck, status: DeviceStatus) async throws {
+        let devices = FakeDevices(answer)
+        let session = AppSession(store: FakeCredentialStore(), devices: devices)
+        try await session.didPair(credentials, device: nil)
+        #expect(devices.checkCount == 1)
+        #expect(session.state == .paired(credentials, status))
     }
 
     @Test func stateDescriptionIsTheCaseNameOnly() {
@@ -122,10 +132,10 @@ struct AppSessionTests {
         #expect("\(paired)" == "paired")
     }
 
-    @Test func didPairThrowsAndStaysPutWhenSaveFails() {
+    @Test func didPairThrowsAndStaysPutWhenSaveFails() async {
         let store = FakeCredentialStore(failing: .save)
         let session = AppSession(store: store, devices: FakeDevices(.unexpected))
-        #expect(throws: StoreFailure.self) { try session.didPair(credentials, device: nil) }
+        await #expect(throws: StoreFailure.self) { try await session.didPair(credentials, device: nil) }
         #expect(session.state == .checking)
     }
 
@@ -189,10 +199,10 @@ struct AppSessionTests {
         #expect(await devices.waitForCheck())
         let address = try #require(ServerAddress(stored: "https://other.local/"))
         let fresh = ServerCredentials(address: address, token: "new-token")
-        try session.didPair(fresh, device: nil)
+        try await session.didPair(fresh, device: device)
         devices.release()
         await launch.value
-        #expect(session.state == .paired(fresh, .checking))
+        #expect(session.state == .paired(fresh, .known(device)))
         #expect(store.current == fresh)
         #expect(store.deleteCount == 0)
     }
