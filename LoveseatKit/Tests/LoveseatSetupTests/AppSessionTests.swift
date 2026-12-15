@@ -6,23 +6,27 @@ import Testing
 
 @MainActor
 struct AppSessionTests {
-    let credentials: ServerCredentials
-    let device: CurrentDevice
+    let credentials = Fixtures.credentials
+    let device = Fixtures.device
 
-    init() throws {
-        let address = try #require(ServerAddress(stored: "https://nas.local:8080/"))
-        credentials = ServerCredentials(address: address, token: "secret-token")
-        let body = """
-            {"deviceId":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Den",\
-            "pairedAt":"2026-12-14T07:08:25.972Z"}
-            """
-        device = try CurrentDevice.decode(Data(body.utf8))
+    enum Unreadable: CaseIterable {
+        case noItem, loadFails
+
+        func store(_ credentials: ServerCredentials) -> FakeCredentialStore {
+            switch self {
+            case .noItem: FakeCredentialStore()
+            case .loadFails: FakeCredentialStore(credentials, failing: .load)
+            }
+        }
     }
 
-    @Test func noItemGoesToSetup() async {
-        let session = AppSession(store: FakeCredentialStore(), devices: FakeDevices(.unexpected))
+    @Test("No readable item goes to setup, and the server isn't asked", arguments: Unreadable.allCases)
+    func unreadableItemGoesToSetup(_ unreadable: Unreadable) async {
+        let devices = FakeDevices(.paired(device))
+        let session = AppSession(store: unreadable.store(credentials), devices: devices)
         await session.start()
         #expect(session.state == .setup(notice: nil, address: nil))
+        #expect(devices.checkCount == 0)
     }
 
     @Test func pairedItemChecksAndEnters() async {
@@ -40,19 +44,17 @@ struct AppSessionTests {
         #expect(session.state == .setup(notice: .revoked, address: credentials.address))
     }
 
-    @Test func unreachableAtLaunchStaysPaired() async {
+    @Test(
+        "An answer that isn't a revocation keeps the pairing and records the status",
+        arguments: [
+            (DeviceCheck.unreachable(.timedOut), DeviceStatus.unreachable),
+            (DeviceCheck.unexpected, DeviceStatus.unexpected),
+        ])
+    func nonRevokedAnswerAtLaunchStaysPaired(answer: DeviceCheck, status: DeviceStatus) async {
         let store = FakeCredentialStore(credentials)
-        let session = AppSession(store: store, devices: FakeDevices(.unreachable(.timedOut)))
+        let session = AppSession(store: store, devices: FakeDevices(answer))
         await session.start()
-        #expect(session.state == .paired(credentials, .unreachable))
-        #expect(store.current == credentials)
-    }
-
-    @Test func unexpectedAtLaunchStaysPaired() async {
-        let store = FakeCredentialStore(credentials)
-        let session = AppSession(store: store, devices: FakeDevices(.unexpected))
-        await session.start()
-        #expect(session.state == .paired(credentials, .unexpected))
+        #expect(session.state == .paired(credentials, status))
         #expect(store.current == credentials)
     }
 
@@ -75,14 +77,6 @@ struct AppSessionTests {
         #expect(session.state == .paired(credentials, .known(device)))
     }
 
-    @Test func checkingLastsOnlyTheKeychainRead() async {
-        let devices = FakeDevices(.paired(device))
-        let session = AppSession(store: FakeCredentialStore(), devices: devices)
-        await session.start()
-        #expect(session.state == .setup(notice: nil, address: nil))
-        #expect(devices.checkCount == 0)
-    }
-
     @Test func lateDeviceAfterForgetChangesNothing() async {
         let store = FakeCredentialStore(credentials)
         let devices = FakeDevices(.paired(device), hold: true)
@@ -92,13 +86,6 @@ struct AppSessionTests {
         await session.forget()
         devices.release()
         await launch.value
-        #expect(session.state == .setup(notice: nil, address: nil))
-    }
-
-    @Test func storeErrorAtLaunchGoesToSetup() async {
-        let session = AppSession(
-            store: FakeCredentialStore(credentials, failLoad: true), devices: FakeDevices(.unexpected))
-        await session.start()
         #expect(session.state == .setup(notice: nil, address: nil))
     }
 
@@ -136,8 +123,7 @@ struct AppSessionTests {
     }
 
     @Test func didPairThrowsAndStaysPutWhenSaveFails() {
-        let store = FakeCredentialStore()
-        store.failSaves()
+        let store = FakeCredentialStore(failing: .save)
         let session = AppSession(store: store, devices: FakeDevices(.unexpected))
         #expect(throws: StoreFailure.self) { try session.didPair(credentials, device: nil) }
         #expect(session.state == .checking)
@@ -157,7 +143,7 @@ struct AppSessionTests {
     }
 
     @Test func forgetStillLeavesWhenDeleteFails() async {
-        let store = FakeCredentialStore(credentials, failDelete: true)
+        let store = FakeCredentialStore(credentials, failing: .delete)
         let devices = FakeDevices(.paired(device))
         let session = AppSession(store: store, devices: devices)
         await session.start()

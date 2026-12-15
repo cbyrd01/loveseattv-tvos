@@ -25,4 +25,23 @@ struct KeychainCredentialStoreTests {
         #expect(attributes[kSecAttrAccount as String] as? String == "https://nas.local:8080/")
         #expect(attributes[kSecValueData as String] as? Data == Data("tok".utf8))
     }
+
+    @Test("A readable item gives its credentials")
+    func readableItem() throws {
+        let credentials = KeychainCredentialStore.credentials(
+            account: "https://nas.local/", data: Data("tok".utf8))
+        #expect(
+            credentials
+                == ServerCredentials(
+                    address: try #require(ServerAddress(stored: "https://nas.local/")), token: "tok"))
+    }
+
+    @Test("An unreadable item gives nil")
+    func unreadableItemIsDiscarded() {
+        #expect(KeychainCredentialStore.credentials(account: "nope", data: Data("tok".utf8)) == nil)
+        #expect(
+            KeychainCredentialStore.credentials(account: "https://nas.local/", data: Data([0xFF, 0xFE]))
+                == nil)
+        #expect(KeychainCredentialStore.credentials(account: "https://nas.local/", data: Data()) == nil)
+    }
 }
