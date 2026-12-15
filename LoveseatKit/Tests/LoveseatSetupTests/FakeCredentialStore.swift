@@ -57,7 +57,6 @@ final class FakeDevices: DeviceChecking, @unchecked Sendable {
     private let holdForget: Bool
     private var forgetWaiting: [CheckedContinuation<Void, Never>] = []
     private var forgets: [(base: URL, token: String)] = []
-    private var checks = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// `nil` makes `current` throw `CancellationError`. `hold` suspends `current` until `release()`.
@@ -69,10 +68,8 @@ final class FakeDevices: DeviceChecking, @unchecked Sendable {
 
     var forgetCount: Int { lock.withLock { forgets.count } }
     var forgetCalls: [(base: URL, token: String)] { lock.withLock { forgets } }
-    var checkCount: Int { lock.withLock { checks } }
 
     func current(base: URL, token: String) async throws(CancellationError) -> DeviceCheck {
-        lock.withLock { checks += 1 }
         if hold {
             await withCheckedContinuation { continuation in
                 lock.withLock { waiting.append(continuation) }

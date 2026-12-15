@@ -130,14 +130,15 @@ struct AppSessionTests {
         #expect(devices.forgetCount == 0)
     }
 
-    @Test func forgetLeavesPairedBeforeTheServerCallSoASecondOneDoesNothing() async {
+    @Test func forgetLeavesPairedBeforeTheServerCallSoASecondOneDoesNothing() async throws {
         let store = FakeCredentialStore(credentials)
         let devices = FakeDevices(.paired(device), holdForget: true)
         let session = AppSession(store: store, devices: devices)
         await session.start()
         let first = Task { await session.forget() }
+        defer { devices.release() }
         #expect(await devices.waitForForget())
-        #expect(session.state == .setup(notice: nil, address: nil))
+        try #require(session.state == .setup(notice: nil, address: nil))
         #expect(store.current == nil)
         await session.forget()
         devices.release()
