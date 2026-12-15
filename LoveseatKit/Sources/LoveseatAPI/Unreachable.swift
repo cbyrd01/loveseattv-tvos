@@ -1,7 +1,7 @@
 import Foundation
 
 /// Why a server couldn't be reached, in terms the setup screen can act on.
-public enum Unreachable: Sendable, Equatable {
+public enum Unreachable: Error, Sendable, Equatable {
     case timedOut
     case cannotConnect
     /// DNS found no host by that name, so plain HTTP would fail the same way.

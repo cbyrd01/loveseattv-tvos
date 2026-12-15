@@ -12,7 +12,7 @@ public enum HealthCheckResult: Sendable, Equatable {
 /// Asks a server's `GET /health` whether it is a usable LoveseatTV server. Sends no credentials.
 public struct HealthChecker: Sendable {
     /// The largest `/health` body decoded, in bytes.
-    static let maxBodyBytes = 65_536
+    static let maxBodyBytes = JSONExchange.maxBodyBytes
 
     private let transport: any HTTPTransport
     private let requirement: ServerRequirement
@@ -25,19 +25,9 @@ public struct HealthChecker: Sendable {
     /// Throws `CancellationError` when the task or the request was cancelled; the result never
     /// reports that as unreachable.
     public func check(_ base: URL) async throws(CancellationError) -> HealthCheckResult {
-        var request = URLRequest(
-            url: base.appending(path: "health"), timeoutInterval: URLSessionTransport.deadline)
-        request.httpMethod = "GET"
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        do {
-            let (data, response) = try await transport.send(request, maxBytes: Self.maxBodyBytes)
-            return classify(data: data, status: response.statusCode)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch {
-            return .unreachable(Unreachable(error))
+        switch try await transport.exchange(base.appending(path: "health"), method: "GET") {
+        case .success(let (data, response)): classify(data: data, status: response.statusCode)
+        case .failure(let unreachable): .unreachable(unreachable)
         }
     }
 

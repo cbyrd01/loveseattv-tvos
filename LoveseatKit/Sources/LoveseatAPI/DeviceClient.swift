@@ -13,7 +13,7 @@ public enum DeviceCheck: Sendable, Equatable {
 /// Checks and forgets this Apple TV on the server, with its bearer token.
 public struct DeviceClient: Sendable {
     /// The largest device response decoded, in bytes.
-    static let maxBodyBytes = 65_536
+    static let maxBodyBytes = JSONExchange.maxBodyBytes
 
     private let transport: any HTTPTransport
 
@@ -23,34 +23,20 @@ public struct DeviceClient: Sendable {
 
     /// Throws `CancellationError` when the task or the request was cancelled.
     public func current(base: URL, token: String) async throws(CancellationError) -> DeviceCheck {
-        do {
-            let (data, response) = try await transport.send(
-                request(base: base, token: token, method: "GET"), maxBytes: Self.maxBodyBytes)
-            return classify(data: data, response: response)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch {
-            return .unreachable(Unreachable(error))
+        switch try await transport.exchange(Self.url(base), method: "GET", token: token) {
+        case .success(let (data, response)): classify(data: data, response: response)
+        case .failure(let unreachable): .unreachable(unreachable)
         }
     }
 
     /// Asks the server to delete this device. Ignores every outcome: the caller deletes its own
     /// copy of the token regardless.
     public func forget(base: URL, token: String) async {
-        _ = try? await transport.send(
-            request(base: base, token: token, method: "DELETE"), maxBytes: Self.maxBodyBytes)
+        _ = try? await transport.exchange(Self.url(base), method: "DELETE", token: token)
     }
 
-    private func request(base: URL, token: String, method: String) -> URLRequest {
-        var request = URLRequest(
-            url: base.appending(path: "api/v1/devices/current"),
-            timeoutInterval: URLSessionTransport.deadline)
-        request.httpMethod = method
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        return request
+    private static func url(_ base: URL) -> URL {
+        base.appending(path: "api/v1/devices/current")
     }
 
     private func classify(data: Data, response: HTTPURLResponse) -> DeviceCheck {
@@ -72,6 +58,6 @@ public struct DeviceClient: Sendable {
         guard mediaType == Problem.mediaType,
             let problem = try? JSONDecoder().decode(Problem.self, from: data)
         else { return false }
-        return problem.type.hasSuffix("#unauthorized")
+        return problem.name == "unauthorized"
     }
 }

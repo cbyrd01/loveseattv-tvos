@@ -6,18 +6,21 @@ public struct CurrentDevice: Decodable, Sendable, Equatable {
     public let name: String
     public let pairedAt: Date
 
+    private static let dateStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    /// The parser accepts a missing fraction; the contract has exactly milliseconds.
+    // Regex is immutable but not Sendable.
+    private nonisolated(unsafe) static let dateShape = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/
+
     /// Decodes the server's body. `pairedAt` is ISO 8601 with fractional seconds, and nothing else.
     public static func decode(_ data: Data) throws -> CurrentDevice {
         let decoder = JSONDecoder()
-        let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         decoder.dateDecodingStrategy = .custom { decoder in
             let text = try decoder.singleValueContainer().decode(String.self)
-            // The parser accepts a missing fraction; the contract has exactly milliseconds.
-            guard text.wholeMatch(of: /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/) != nil else {
+            guard text.wholeMatch(of: dateShape) != nil else {
                 throw DecodingError.dataCorrupted(
                     .init(codingPath: decoder.codingPath, debugDescription: "pairedAt needs milliseconds"))
             }
-            return try style.parse(text)
+            return try dateStyle.parse(text)
         }
         return try decoder.decode(CurrentDevice.self, from: data)
     }

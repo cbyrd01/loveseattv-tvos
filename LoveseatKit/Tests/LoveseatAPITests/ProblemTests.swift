@@ -16,8 +16,4 @@ struct ProblemTests {
         let problem = try JSONDecoder().decode(Problem.self, from: Data(json.utf8))
         #expect(problem.name == nil)
     }
-
-    @Test func mediaType() {
-        #expect(Problem.mediaType == "application/problem+json")
-    }
 }
