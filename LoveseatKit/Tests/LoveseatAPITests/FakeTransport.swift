@@ -6,7 +6,7 @@ import Synchronization
 /// Returns a canned response or throws a canned error, and records each request.
 final class FakeTransport: HTTPTransport {
     enum Outcome: Sendable {
-        case response(status: Int, body: Data)
+        case response(status: Int, body: Data, headers: [String: String])
         case failure(any Error)
     }
 
@@ -17,12 +17,12 @@ final class FakeTransport: HTTPTransport {
         self.outcome = outcome
     }
 
-    convenience init(status: Int, body: Data) {
-        self.init(.response(status: status, body: body))
+    convenience init(status: Int, body: Data, headers: [String: String] = [:]) {
+        self.init(.response(status: status, body: body, headers: headers))
     }
 
-    convenience init(status: Int, body: String) {
-        self.init(.response(status: status, body: Data(body.utf8)))
+    convenience init(status: Int, body: String, headers: [String: String] = [:]) {
+        self.init(.response(status: status, body: Data(body.utf8), headers: headers))
     }
 
     var requests: [URLRequest] { recorded.withLock { $0.map(\.request) } }
@@ -34,11 +34,11 @@ final class FakeTransport: HTTPTransport {
         switch outcome {
         case .failure(let error):
             throw error
-        case .response(let status, let body):
+        case .response(let status, let body, let headers):
             guard
                 let url = request.url,
                 let response = HTTPURLResponse(
-                    url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+                    url: url, statusCode: status, httpVersion: nil, headerFields: headers)
             else { throw URLError(.badServerResponse) }
             return (body, response)
         }

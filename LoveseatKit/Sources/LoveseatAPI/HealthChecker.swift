@@ -1,20 +1,5 @@
 public import Foundation
 
-/// Why a server couldn't be reached, in terms the setup screen can act on.
-public enum Unreachable: Sendable, Equatable {
-    case timedOut
-    case cannotConnect
-    /// DNS found no host by that name, so plain HTTP would fail the same way.
-    case hostNotFound
-    case secureConnectionFailed
-    /// An HTTPS server answered with a certificate that isn't trusted.
-    case certificateRejected
-    case insecureConnectionBlocked
-    /// The address answered, but the server behind it didn't (a proxy's 502, 503 or 504).
-    case gatewayError
-    case other
-}
-
 public enum HealthCheckResult: Sendable, Equatable {
     case ready(Health)
     case unavailable(Health)
@@ -52,7 +37,7 @@ public struct HealthChecker: Sendable {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
-            return .unreachable(Self.unreachable(for: error))
+            return .unreachable(Unreachable(error))
         }
     }
 
@@ -71,20 +56,5 @@ public struct HealthChecker: Sendable {
             return .incompatible(health)
         }
         return .ready(health)
-    }
-
-    private static func unreachable(for error: any Error) -> Unreachable {
-        guard let error = error as? URLError else { return .other }
-        switch error.code {
-        case .timedOut: return .timedOut
-        case .cannotFindHost, .dnsLookupFailed: return .hostNotFound
-        case .cannotConnectToHost, .notConnectedToInternet: return .cannotConnect
-        case .secureConnectionFailed: return .secureConnectionFailed
-        case .serverCertificateUntrusted, .serverCertificateHasBadDate,
-            .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
-            return .certificateRejected
-        case .appTransportSecurityRequiresSecureConnection: return .insecureConnectionBlocked
-        default: return .other
-        }
     }
 }
