@@ -9,12 +9,14 @@ public final class AppSession {
         case revoked
     }
 
-    public enum State: Equatable, Sendable {
+    public enum State: Equatable, Sendable, CustomStringConvertible {
         case checking
         case setup(notice: Notice?, address: ServerAddress?)
-        case paired(ServerCredentials, CurrentDevice?)
+        case paired(ServerCredentials, DeviceStatus)
 
-        /// The case name alone, safe to log.
+        /// The case name alone, so no interpolation can print the address or device name.
+        public var description: String { String(describing: name) }
+
         var name: StaticString {
             switch self {
             case .checking: "checking"
@@ -35,9 +37,10 @@ public final class AppSession {
         self.devices = devices
     }
 
-    /// Reads the Keychain. With a saved pairing it enters `.paired` at once, without the device,
+    /// Reads the Keychain. With a saved pairing it enters `.paired` at once, with the status `.checking`,
     /// then asks the server once; the screen never waits on the network. Only a revoked token
-    /// leaves the paired state: an unreachable or unexpected answer keeps the pairing. An answer
+    /// leaves the paired state: an unreachable or unexpected answer keeps the pairing and is
+    /// recorded in the status. An answer
     /// applies only while the session is still paired with the credentials it asked about.
     /// Does nothing unless the session is still checking.
     public func start() async {
@@ -54,28 +57,29 @@ public final class AppSession {
             set(.setup(notice: nil, address: nil))
             return
         }
-        set(.paired(credentials, nil))
+        set(.paired(credentials, .checking))
         let check: DeviceCheck
         do {
             check = try await devices.current(base: credentials.address.url, token: credentials.token)
         } catch {
-            // Cancelled (the view went away): stay as we are, and let the next start decide.
+            // Cancelled (the view went away): the status stays `.checking` until the next launch.
             return
         }
         guard case .paired(let now, _) = state, now == credentials else { return }
         switch check {
-        case .paired(let device): set(.paired(credentials, device))
+        case .paired(let device): set(.paired(credentials, .known(device)))
         case .revoked:
             deleteItem()
             set(.setup(notice: .revoked, address: credentials.address))
-        case .unreachable, .unexpected: break
+        case .unreachable: set(.paired(credentials, .unreachable))
+        case .unexpected: set(.paired(credentials, .unexpected))
         }
     }
 
     /// Saves the credentials a pairing produced, then enters the paired state.
     public func didPair(_ credentials: ServerCredentials, device: CurrentDevice?) throws {
         try store.save(credentials)
-        set(.paired(credentials, device))
+        set(.paired(credentials, device.map { .known($0) } ?? .checking))
     }
 
     /// Deletes the Keychain item and returns to setup (even if the delete failed), then tells

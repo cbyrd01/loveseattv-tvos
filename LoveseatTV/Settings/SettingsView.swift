@@ -114,15 +114,27 @@ private struct ServerSettingsView: View {
 
     @ViewBuilder
     private func pairedRows(_ paired: PairedServer) -> some View {
-        if let device = paired.device {
-            row { LabeledContent("Name") { Text(verbatim: device.name).lineLimit(1) } }
+        switch paired.device {
+        case .known(let device):
+            row {
+                LabeledContent("Name") {
+                    Text(verbatim: SetupMessages.displayName(device.name) ?? String(localized: "Unknown"))
+                        .lineLimit(1)
+                }
+            }
             row {
                 LabeledContent("Paired") {
                     Text(device.pairedAt, format: .dateTime.day().month().year())
                 }
             }
-        } else {
+        case .checking:
+            row { Text("Checking your server…").secondaryBody() }
+        case .unreachable:
             row { Text("Couldn't reach your server when the app opened.").secondaryBody() }
+        case .unexpected:
+            row {
+                Text("Your server answered in a way this app doesn't understand.").secondaryBody()
+            }
         }
         Button("Forget This Server", role: .destructive) { confirmingForget = true }
             .confirmationDialog(

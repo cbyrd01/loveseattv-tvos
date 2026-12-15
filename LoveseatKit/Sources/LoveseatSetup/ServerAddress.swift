@@ -8,7 +8,6 @@ public struct ServerAddress: Sendable, Equatable {
     /// Whether the host is a Tailscale name (`.ts.net`), which App Transport Security blocks over
     /// plain HTTP.
     var isTailscale: Bool { url.host()?.lowercased().hasSuffix(".ts.net") ?? false }
-
 }
 
 extension ServerAddress {

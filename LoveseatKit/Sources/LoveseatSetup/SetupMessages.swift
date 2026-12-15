@@ -6,6 +6,8 @@ import LoveseatAPI
 public enum SetupMessages {
     /// The most characters of a server's version shown on screen. The server is untrusted.
     static let maxVersionLength = 32
+    /// The most characters of a device name shown on screen. The server is untrusted.
+    static let maxNameLength = 64
 
     public static let notEncrypted = LocalizedStringResource(
         "Not encrypted on your network.", bundle: #bundle,
@@ -178,6 +180,24 @@ public enum SetupMessages {
         let kept = String(String.UnicodeScalarView(version.unicodeScalars.filter(isVersionScalar)))
         if kept.isEmpty { return "?" }
         return kept.count > maxVersionLength ? String(kept.prefix(maxVersionLength)) + "…" : kept
+    }
+
+    /// A server-supplied device name trimmed for the screen: control, format (bidi, zero-width)
+    /// and line-separator characters dropped, whitespace trimmed, capped at `maxNameLength`.
+    /// Nil when nothing is left.
+    public static func displayName(_ name: String) -> String? {
+        let kept = name.unicodeScalars.filter { scalar in
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .privateUse,
+                .unassigned:
+                false
+            default: true
+            }
+        }
+        let trimmed = String(String.UnicodeScalarView(kept))
+            .trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { return nil }
+        return String(trimmed.prefix(maxNameLength))
     }
 
     /// The characters a semantic version uses: ASCII letters and digits, `.`, `-`, `+` and `_`.

@@ -29,7 +29,7 @@ struct AppSessionTests {
         let session = AppSession(
             store: FakeCredentialStore(credentials), devices: FakeDevices(.paired(device)))
         await session.start()
-        #expect(session.state == .paired(credentials, device))
+        #expect(session.state == .paired(credentials, .known(device)))
     }
 
     @Test func revokedAtLaunchDropsTokenKeepsAddress() async {
@@ -44,7 +44,7 @@ struct AppSessionTests {
         let store = FakeCredentialStore(credentials)
         let session = AppSession(store: store, devices: FakeDevices(.unreachable(.timedOut)))
         await session.start()
-        #expect(session.state == .paired(credentials, nil))
+        #expect(session.state == .paired(credentials, .unreachable))
         #expect(store.current == credentials)
     }
 
@@ -52,7 +52,7 @@ struct AppSessionTests {
         let store = FakeCredentialStore(credentials)
         let session = AppSession(store: store, devices: FakeDevices(.unexpected))
         await session.start()
-        #expect(session.state == .paired(credentials, nil))
+        #expect(session.state == .paired(credentials, .unexpected))
         #expect(store.current == credentials)
     }
 
@@ -60,7 +60,7 @@ struct AppSessionTests {
         let store = FakeCredentialStore(credentials)
         let session = AppSession(store: store, devices: FakeDevices(nil))
         await session.start()
-        #expect(session.state == .paired(credentials, nil))
+        #expect(session.state == .paired(credentials, .checking))
         #expect(store.current == credentials)
     }
 
@@ -69,14 +69,14 @@ struct AppSessionTests {
         let session = AppSession(store: FakeCredentialStore(credentials), devices: devices)
         let launch = Task { await session.start() }
         #expect(await devices.waitForCheck())
-        #expect(session.state == .paired(credentials, nil))
+        #expect(session.state == .paired(credentials, .checking))
         devices.release()
         await launch.value
-        #expect(session.state == .paired(credentials, device))
+        #expect(session.state == .paired(credentials, .known(device)))
     }
 
     @Test func checkingLastsOnlyTheKeychainRead() async {
-        let devices = FakeDevices(.paired(device), hold: true)
+        let devices = FakeDevices(.paired(device))
         let session = AppSession(store: FakeCredentialStore(), devices: devices)
         await session.start()
         #expect(session.state == .setup(notice: nil, address: nil))
@@ -116,7 +116,23 @@ struct AppSessionTests {
         let session = AppSession(store: store, devices: FakeDevices(.unexpected))
         try session.didPair(credentials, device: device)
         #expect(store.current == credentials)
-        #expect(session.state == .paired(credentials, device))
+        #expect(session.state == .paired(credentials, .known(device)))
+    }
+
+    @Test func didPairWithoutADeviceIsChecking() throws {
+        let session = AppSession(store: FakeCredentialStore(), devices: FakeDevices(.unexpected))
+        try session.didPair(credentials, device: nil)
+        #expect(session.state == .paired(credentials, .checking))
+    }
+
+    @Test func stateDescriptionIsTheCaseNameOnly() {
+        #expect(String(describing: AppSession.State.checking) == "checking")
+        #expect(
+            String(describing: AppSession.State.setup(notice: .revoked, address: credentials.address))
+                == "setup")
+        let paired = AppSession.State.paired(credentials, .known(device))
+        #expect(String(describing: paired) == "paired")
+        #expect("\(paired)" == "paired")
     }
 
     @Test func didPairThrowsAndStaysPutWhenSaveFails() {
@@ -190,7 +206,7 @@ struct AppSessionTests {
         try session.didPair(fresh, device: nil)
         devices.release()
         await launch.value
-        #expect(session.state == .paired(fresh, nil))
+        #expect(session.state == .paired(fresh, .checking))
         #expect(store.current == fresh)
         #expect(store.deleteCount == 0)
     }

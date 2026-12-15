@@ -134,6 +134,16 @@ struct SetupMessagesTests {
         #expect(SetupMessages.displayVersion("\n\u{202E}") == "?")
     }
 
+    @Test func displayNameStripsControlsAndBidiTrimsAndCaps() {
+        #expect(SetupMessages.displayName("Living Room") == "Living Room")
+        #expect(SetupMessages.displayName("  Den\n\u{202E}\u{0007} ") == "Den")
+        #expect(SetupMessages.displayName("Caf\u{00E9} \u{1F4FA}") == "Caf\u{00E9} \u{1F4FA}")
+        #expect(SetupMessages.displayName("") == nil)
+        #expect(SetupMessages.displayName(" \n\u{200B}\u{202E} ") == nil)
+        let long = String(repeating: "a", count: 70_000)
+        #expect(SetupMessages.displayName(long)?.count == SetupMessages.maxNameLength)
+    }
+
     /// `#bundle` names the package's resource bundle by URL, so lookups don't depend on the bundle
     /// the toolchain picks for a bare literal.
     private func inPackageBundle(_ resource: LocalizedStringResource) -> Bool {

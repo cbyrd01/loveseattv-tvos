@@ -74,9 +74,12 @@ asks the server to remove the device, best effort: if the server can't be reache
 device from the server yourself. You can pair again later.
 
 When the app opens, it shows the paired screens at once and asks the server about this Apple TV
-in the background. If the server can't be reached at that point, Settings › Server shows "Couldn't
-reach your server when the app opened." in place of the name and date, and the pairing stays. Open
-the app again to check once more.
+in the background. Until it answers, Settings › Server shows "Checking your server…" in place of
+the name and date. If the server can't be reached, it shows "Couldn't reach your server when the app opened."
+instead, and if it answers in a way the app doesn't understand, "Your server answered in a way this
+app doesn't understand." The pairing stays either way. The app checks once per launch: to check
+again, quit it from the app switcher and open it again. The name shown is the server's, cleaned of
+control characters and cut to 64 characters.
 
 If the server has dropped this Apple TV (you removed it there), the app returns to setup the next
 time it opens, or as soon as the server says so. The address is filled in, Continue has the focus,
